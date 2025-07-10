@@ -1,0 +1,112 @@
+'use client'
+
+import { useState, useEffect } from "react"
+import { fcmService } from "@/services/fcm-service"
+import { MessagePayload } from "firebase/messaging"
+
+interface UseFCMReturn {
+  token: string | null
+  permission: NotificationPermission | null
+  isSupported: boolean
+  requestPermission: () => Promise<NotificationPermission>
+  getFCMToken: () => Promise<string | null>
+  storeFCMToken: (operatorId: string, deviceType?: "camera" | "microphone" | "speaker") => Promise<boolean>
+  sendTestNotification: (message: string) => Promise<boolean>
+}
+
+export function useFCM(operatorId?: string): UseFCMReturn {
+  const [token, setToken] = useState<string | null>(null)
+  const [permission, setPermission] = useState<NotificationPermission | null>(null)
+  const [isSupported, setIsSupported] = useState<boolean>(false)
+
+  useEffect(() => {
+    // Check if notifications are supported
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setIsSupported(true)
+      setPermission(Notification.permission)
+    }
+
+    // Set up foreground message listener
+    fcmService.onForegroundMessage((payload: MessagePayload) => {
+      console.log("Foreground message received:", payload)
+      
+      // Show local notification for foreground messages
+      if (payload.notification) {
+        fcmService.showLocalNotification(
+          payload.notification.title || "New Notification",
+          payload.notification.body || "You have a new message"
+        )
+      }
+    })
+  }, [])
+
+  const requestPermission = async (): Promise<NotificationPermission> => {
+    const perm = await fcmService.requestNotificationPermission()
+    setPermission(perm)
+    return perm
+  }
+
+  const getFCMToken = async (): Promise<string | null> => {
+    const newToken = await fcmService.getFCMToken()
+    setToken(newToken)
+    return newToken
+  }
+
+  const storeFCMToken = async (
+    opId: string, 
+    deviceType: "camera" | "microphone" | "speaker" = "camera"
+  ): Promise<boolean> => {
+    return await fcmService.storeFCMToken(opId, deviceType)
+  }
+
+  const sendTestNotification = async (message: string): Promise<boolean> => {
+    return await fcmService.sendTestNotification(message)
+  }
+
+  return {
+    token,
+    permission,
+    isSupported,
+    requestPermission,
+    getFCMToken,
+    storeFCMToken,
+    sendTestNotification,
+  }
+}
+
+// Hook specifically for call notifications
+export function useCallNotifications(operatorId: string) {
+  const fcm = useFCM(operatorId)
+
+  useEffect(() => {
+    if (operatorId && fcm.permission === "granted") {
+      // Automatically get and store FCM token when operator is available
+      fcm.getFCMToken().then((token) => {
+        if (token) {
+          fcm.storeFCMToken(operatorId, "camera")
+        }
+      })
+    }
+  }, [operatorId, fcm.permission])
+
+  const enableNotifications = async (): Promise<boolean> => {
+    try {
+      const permission = await fcm.requestPermission()
+      if (permission === "granted") {
+        const token = await fcm.getFCMToken()
+        if (token) {
+          return await fcm.storeFCMToken(operatorId, "camera")
+        }
+      }
+      return false
+    } catch (error) {
+      console.error("Error enabling notifications:", error)
+      return false
+    }
+  }
+
+  return {
+    ...fcm,
+    enableNotifications,
+  }
+}
