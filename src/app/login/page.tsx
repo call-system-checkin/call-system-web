@@ -32,67 +32,65 @@ export default function LoginPage() {
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
+    e.preventDefault();
+    setError('');
 
     if (!formData.email || !formData.password) {
-      setError('Please fill in all fields')
-      return
+      setError('Please fill in all fields');
+      return;
     }
 
-    setLoading(true)
+    setLoading(true);
 
     try {
       // Get FCM token first
-      console.log('🔄 Getting FCM token...')
+      console.log('🔄 Getting FCM token...');
       const fcmToken = await fcm.getFCMToken();
-      console.log('🔑 FCM Token obtained:', fcmToken ? 'Success' : 'Failed')
+      console.log('🔑 FCM Token obtained:', fcmToken ? 'Success' : 'Failed');
 
       // Login request using Axios
-      console.log('🚀 Attempting login...')
+      console.log('🚀 Attempting login...');
       const response = await apiClient.auth.loginOperator({
         email: formData.email,
         password: formData.password,
-        fcmToken,
+        fcmToken, // Ensure FCM token is included in the request body
       });
 
       // Define the expected data shape
       type LoginResponse = {
-        success: boolean
-        code: number
-        message: string
+        success: boolean;
+        code: number;
+        message: string;
         data: {
           tokens: {
-            access_token: string
-            refresh_token: string
-          }
-          user: { id: string; [key: string]: any }
-        }
-      }
-      const response_data = response.data as LoginResponse
+            access_token: string;
+            refresh_token: string;
+          };
+          user: { id: string; [key: string]: any };
+        };
+      };
+      const response_data = response.data as LoginResponse;
 
-      // Accept any 2xx status as success
       if (response.status >= 200 && response.status < 300 && response_data.success && response_data.data?.tokens?.access_token) {
-        console.log('✅ Login successful, storing tokens...')
-        
+        console.log('✅ Login successful, storing tokens...');
+
         // Store tokens
-        localStorage.setItem('access_token', response_data.data.tokens.access_token)
-        localStorage.setItem('refresh_token', response_data.data.tokens.refresh_token)
-        localStorage.setItem('user', JSON.stringify(response_data.data.user))
+        localStorage.setItem('access_token', response_data.data.tokens.access_token);
+        localStorage.setItem('refresh_token', response_data.data.tokens.refresh_token);
+        localStorage.setItem('user', JSON.stringify(response_data.data.user));
 
         // Update FCM token if available
         if (fcmToken) {
           try {
-            console.log('🔄 Updating FCM token...')
-            // Use axiosInstance instead of fetch
+            console.log('🔄 Updating FCM token...');
             const fcmResponse = await axiosInstance.post('/auth/fcm-token', {
-              fcm_token: fcmToken
+              fcm_token: fcmToken,
             }, {
               headers: {
-                'Authorization': `Bearer ${response_data.data.tokens.access_token}`
-              }
+                'Authorization': `Bearer ${response_data.data.tokens.access_token}`,
+              },
             });
-            
+
             if (fcmResponse.status >= 200 && fcmResponse.status < 300) {
               console.log('✅ FCM token updated successfully')
             } else {

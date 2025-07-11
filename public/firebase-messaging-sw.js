@@ -32,8 +32,8 @@ try {
     
     const notificationOptions = {
       body: body,
-      icon: '/icon-192x192.png',
-      badge: '/badge-72x72.png',
+      icon: '/globe.avg',
+      badge: '/globe.avg',
       data: payload.data || {},
       tag: 'fcm-notification',
       requireInteraction: true,
@@ -61,12 +61,12 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     clients.matchAll({ includeUncontrolled: true, type: 'window' }).then((clientList) => {
       for (const client of clientList) {
-        if (client.url.includes('/dashboard') && 'focus' in client) {
+        if (client.url.includes('home/call') && 'focus' in client) {
           return client.focus()
         }
       }
       if (clients.openWindow) {
-        return clients.openWindow('/dashboard')
+        return clients.openWindow('/home/call')
       }
     })
   )
