@@ -84,21 +84,24 @@ axiosInstance.interceptors.response.use(
 export default axiosInstance;
 
 // Utility functions for common API calls
+type AuthData = Record<string, unknown>;
+type NotificationData = Record<string, unknown>;
+
 export const apiClient = {
   // Auth endpoints
   auth: {
-    registerOperator: (data: any) => axiosInstance.post('/auth/register/operator', data),
-    loginOperator: (data: any) => axiosInstance.post('/auth/login/operator', data),
-    registerGuest: (data: any) => axiosInstance.post('/auth/register/guest', data),
-    loginGuest: (data: any) => axiosInstance.post('/auth/login/guest', data),
-    refreshToken: (data: any) => axiosInstance.post('/auth/refresh', data),
-    updateFcmToken: (data: any) => axiosInstance.post('/auth/fcm-token', data),
+    registerOperator: (data: AuthData) => axiosInstance.post('/auth/register/operator', data),
+    loginOperator: (data: AuthData) => axiosInstance.post('/auth/login/operator', data),
+    registerGuest: (data: AuthData) => axiosInstance.post('/auth/register/guest', data),
+    loginGuest: (data: AuthData) => axiosInstance.post('/auth/login/guest', data),
+    refreshToken: (data: AuthData) => axiosInstance.post('/auth/refresh', data),
+    updateFcmToken: (data: AuthData) => axiosInstance.post('/auth/fcm-token', data),
   },
   
   // Notification endpoints
   notifications: {
-    test: (data: any) => axiosInstance.post('/notifications/test', data),
-    send: (data: any) => axiosInstance.post('/notifications/send', data),
+    test: (data: NotificationData) => axiosInstance.post('/notifications/test', data),
+    send: (data: NotificationData) => axiosInstance.post('/notifications/send', data),
   },
   
 
