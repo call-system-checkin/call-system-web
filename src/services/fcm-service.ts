@@ -52,6 +52,10 @@ export class FCMService {
         return null
       }
 
+      if (!messaging) {
+        console.warn("Firebase messaging is not initialized")
+        return null
+      }
       const token = await getToken(messaging, {
         vapidKey: this.vapidKey
       })
@@ -126,7 +130,7 @@ export class FCMService {
       }
 
       // Use axiosInstance instead of apiClient
-      const response = await axiosInstance.post('/auth/fcm-token', {
+   await axiosInstance.post('/auth/fcm-token', {
         fcm_token: token,
         device_type: deviceType,
       })

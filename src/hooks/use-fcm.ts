@@ -14,6 +14,7 @@ interface UseFCMReturn {
   sendTestNotification: (message: string) => Promise<boolean>
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function useFCM(operatorId?: string): UseFCMReturn {
   const [token, setToken] = useState<string | null>(null)
   const [permission, setPermission] = useState<NotificationPermission | null>(null)
@@ -87,6 +88,7 @@ export function useCallNotifications(operatorId: string) {
         }
       })
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [operatorId, fcm.permission])
 
   const enableNotifications = async (): Promise<boolean> => {

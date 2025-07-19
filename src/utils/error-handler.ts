@@ -5,10 +5,18 @@
  */
 export function parseError(error: unknown): string {
   if (error instanceof Error) {
-    const response = (error as any)?.response;
+    type ErrorWithResponse = Error & {
+      response?: {
+        status?: number;
+        data?: { message?: string };
+      };
+      code?: string;
+    };
+    const err = error as ErrorWithResponse;
+    const response = err.response;
     const status = response?.status || null;
     const errorMessage = response?.data?.message || null;
-    const errorCode = (error as any)?.code || null;
+    const errorCode = err.code || null;
 
     if (status === 409) {
       return "An account with this email already exists";

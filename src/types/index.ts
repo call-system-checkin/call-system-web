@@ -144,21 +144,29 @@ export interface PaginationParams {
 
 // Call System Status
 export type CallStatus = 
-  | "Active"
-  | "Waiting" 
   | "No Answer"
-  | "Connected"
   | "Cancelled by Guest"
+  | "Active"
+  | "Connected"
+  | "Waiting"
   | "Ended"
 
 export type CallLanguage = 
   | "English"
   | "Japanese"
-  | "Chinese"
   | "Korean"
+  | "Chinese"
   | "Spanish"
   | "French"
   | "German"
+  | "Italian"
+  | "Portuguese"
+  | "Russian"
+  | "Arabic"
+  | "Hindi"
+  | "Thai"
+  | "Vietnamese"
+  | "Other"
 
 // Guest Verification Status
 export interface GuestVerification {

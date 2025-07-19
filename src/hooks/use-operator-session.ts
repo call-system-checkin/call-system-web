@@ -103,6 +103,7 @@ export function useOperatorSession() {
         removeSession();
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRegistered]);
 
   return {
