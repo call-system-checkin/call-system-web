@@ -1,11 +1,47 @@
 "use client"
 
-import { useState } from "react"
-import { Bell } from "lucide-react"
-import { CallStatus, CallLanguage } from "@/types"
+import { useEffect, useState } from "react"
 import { CallList } from "./call-list-item"
-import { WarningAlert } from "./warning-alert"
-import { DashboardControls } from "./dashboard-controls"
+// import DashboardControls from "./dashboard-controls"
+
+// Extend the Window interface to include testIncomingCall
+declare global {
+  interface Window {
+    testIncomingCall?: () => void
+  }
+}
+
+type CallStatus =
+  | "No Answer"
+  | "Cancelled by Guest"
+  | "Active"
+  | "Connected"
+  | "Waiting"
+  | "Ended"
+
+type CallLanguage =
+  | "English"
+  | "Japanese"
+  | "Korean"
+  | "Chinese"
+  | "Spanish"
+  | "French"
+  | "German"
+  | "Italian"
+  | "Portuguese"
+  | "Russian"
+  | "Arabic"
+  | "Hindi"
+  | "Thai"
+  | "Vietnamese"
+  | "Other"
+
+interface IncomingCall {
+  callId: string
+  operatorId: string
+  timestamp: string
+  language?: string
+}
 
 interface ActiveCall {
   id: string
@@ -25,136 +61,199 @@ interface ActiveCall {
   }
 }
 
-export function CallsDashboard() {
-  const [searchTerm, setSearchTerm] = useState("")
-  const [displayCount, setDisplayCount] = useState(10)
-  const [showNotificationSettings, setShowNotificationSettings] = useState(false)
-  const [operatorId] = useState("operator-123") // This would come from auth
-  const [activeCalls, setActiveCalls] = useState<ActiveCall[]>([
-    {
-      id: "19",
-      callLanguage: "English",
-      status: "No Answer",
-      guestJoinedAt: "2025-07-02 15:47:59",
-      guestWaiting: "0m 25s",
-      operatorJoined: "-",
-      finishedAt: "2025-07-02 15:48:24",
-      callDuration: "0m 0s",
-      listingInfo: {
-        confirmation: "No Answer",
-        company: "AirXpress",
-        hostName: "IT department",
-        hostEmail: "it@airxpress.jp",
-        buildingName: "Testing building for IT"
-      }
-    },
-    {
-      id: "20",
-      callLanguage: "Japanese",
-      status: "Waiting",
-      guestJoinedAt: "2025-07-02 16:15:30",
-      guestWaiting: "2m 15s",
-      operatorJoined: "-",
-      finishedAt: "-",
-      callDuration: "-",
-      listingInfo: {
-        confirmation: "Waiting",
-        company: "TechCorp",
-        hostName: "Reception",
-        hostEmail: "reception@techcorp.jp",
-        buildingName: "Main Office Building"
-      }
-    },
-    {
-      id: "21",
-      callLanguage: "English",
-      status: "Active",
-      guestJoinedAt: "2025-07-02 16:20:00",
-      guestWaiting: "0m 45s",
-      operatorJoined: "2025-07-02 16:20:45",
-      finishedAt: "-",
-      callDuration: "3m 30s",
-      listingInfo: {
-        confirmation: "Active",
-        company: "StartupHub",
-        hostName: "Admin",
-        hostEmail: "admin@startuphub.com",
-        buildingName: "Innovation Center"
+export default function CallsDashboard() {
+  const [calls] = useState<ActiveCall[]>([])
+  const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null)
+  const [] = useState(10)
+  const [] = useState('')
+
+  useEffect(() => {
+    console.log('[CallsDashboard] Component mounted, setting up event listeners...')
+
+    // Listen for custom events (for foreground messages)
+    const handleCustomEvent = (event: CustomEvent) => {
+      console.log('[CallsDashboard] Received custom event:', event.detail)
+      setIncomingCall({
+        callId: event.detail.callId,
+        operatorId: event.detail.operatorId,
+        timestamp: event.detail.timestamp,
+        language: event.detail.language || 'en'
+      })
+    }
+
+    // Listen for messages from the service worker
+    const handleMessage = (event: MessageEvent) => {
+      console.log('[CallsDashboard] Received service worker message:', event.data)
+      if (event.data && event.data.type === 'INCOMING_CALL') {
+        console.log('📞 Incoming call received from service worker:', event.data.payload)
+        setIncomingCall({
+          callId: event.data.payload.callId,
+          operatorId: event.data.payload.operatorId,
+          timestamp: event.data.payload.timestamp,
+          language: event.data.payload.language || 'en'
+        })
       }
     }
-  ])
+
+    // Add event listeners to both window and document for better coverage
+    window.addEventListener('incoming-call', handleCustomEvent as EventListener)
+    document.addEventListener('incoming-call', handleCustomEvent as EventListener)
+
+    // Service worker message listener
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', handleMessage)
+
+      // Register service worker if not already registered
+      navigator.serviceWorker.register('/firebase-messaging-sw.js')
+        .then((registration) => {
+          console.log('[CallsDashboard] Service Worker registered:', registration)
+        })
+        .catch((error) => {
+          console.error('[CallsDashboard] Service Worker registration failed:', error)
+        })
+
+      // Also listen for when service worker becomes ready
+      navigator.serviceWorker.ready.then((registration) => {
+        console.log('[CallsDashboard] Service Worker is ready:', registration)
+      })
+    }
+
+    // Add a test function for debugging (only in development)
+    if (process.env.NODE_ENV === 'development') {
+      const testEventListener = () => {
+        console.log('[CallsDashboard] Test function called - simulating incoming call')
+        setIncomingCall({
+          callId: 'test-call-' + Date.now(),
+          operatorId: '686cb048a45f2be742a65f07',
+          timestamp: new Date().toISOString(),
+          language: 'en'
+        })
+      }
+      window.testIncomingCall = testEventListener
+    }
+
+    // Cleanup function
+    return () => {
+      console.log('[CallsDashboard] Component unmounting, cleaning up event listeners...')
+      window.removeEventListener('incoming-call', handleCustomEvent as EventListener)
+      document.removeEventListener('incoming-call', handleCustomEvent as EventListener)
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', handleMessage)
+      }
+    }
+  }, [])
 
   const handleJoinCall = (callId: string) => {
-    console.log("Joining call:", callId)
-    // Update call status to active
-    setActiveCalls(prev => 
-      prev.map(call => 
-        call.id === callId 
-          ? { 
-              ...call, 
-              status: "Active" as CallStatus, 
-              operatorJoined: new Date().toLocaleString() 
-            }
-          : call
-      )
-    )
-    // Navigate to video call interface
-    // router.push(`/call/${callId}`)
+    console.log('Joining call:', callId)
+    // Redirect to the video call page with the callId as a parameter
+    window.location.href = `/home/call?callId=${callId}`
+    // Clear incoming call after joining
+    if (incomingCall && incomingCall.callId === callId) {
+      setIncomingCall(null)
+    }
   }
 
   const handleEndCall = (callId: string) => {
-    setActiveCalls(prev => 
-      prev.map(call => 
-        call.id === callId 
-          ? { 
-              ...call, 
-              status: "Ended" as CallStatus, 
-              finishedAt: new Date().toLocaleString() 
-            }
-          : call
-      )
-    )
+    console.log('Ending call:', callId)
+    // Clear incoming call
+    if (incomingCall && incomingCall.callId === callId) {
+      setIncomingCall(null)
+    }
+    // Add logic to end the call if needed
   }
 
-  // Filter calls based on search term
-  const filteredCalls = activeCalls.filter(call => 
-    call.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    call.callLanguage.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    call.listingInfo?.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    call.listingInfo?.hostName?.toLowerCase().includes(searchTerm.toLowerCase())
-  ).slice(0, displayCount)
-
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <WarningAlert />
-
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">Call System Dashboard</h2>
-          <p className="text-gray-600 mt-1">
-            Active Calls: {activeCalls.filter(call => call.status === "Active").length} | 
-            Waiting: {activeCalls.filter(call => call.status === "Waiting").length} | 
-            Total: {activeCalls.length}
-          </p>
-        </div>
-      </div>
-
-      <DashboardControls
+    <div className="p-6 space-y-6">
+      <h1 className="text-2xl font-bold text-gray-900">Call Dashboard</h1>
+      {/* <DashboardControls
         displayCount={displayCount}
         setDisplayCount={setDisplayCount}
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
-      />
+      /> */}
 
-      {/* Calls List */}
       <CallList
-        calls={filteredCalls}
+        calls={calls}
         onJoinCall={handleJoinCall}
         onEndCall={handleEndCall}
       />
+      <div className="flex justify-between items-center">
+
+        <div className="flex items-center gap-4">
+          {/* <div className="text-sm text-gray-500">
+            Active Calls: {calls.length}
+            {incomingCall && <span className="ml-2 text-red-600 font-medium animate-pulse">• Incoming Call</span>}
+          </div> */}
+          {/* Test Button only in development */}
+          {/* {process.env.NODE_ENV === 'development' && (
+            <button
+              onClick={() => {
+                console.log('[CallsDashboard] Test button clicked')
+                setIncomingCall({
+                  callId: 'test-call-' + Date.now(),
+                  operatorId: '686cb048a45f2be742a65f07',
+                  timestamp: new Date().toISOString(),
+                  language: 'en'
+                })
+              }}
+              className="bg-purple-600 text-white px-3 py-1 rounded text-sm hover:bg-purple-700"
+            >
+              Test Incoming Call
+            </button>
+          )} */}
+        </div>
+      </div>
+
+      {/* Incoming Call Alert */}
+      {incomingCall && (
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-400 p-6 rounded-lg shadow-lg animate-pulse">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center">
+              <div className="flex-shrink-0">
+                <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center animate-bounce">
+                  <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
+                  </svg>
+                </div>
+              </div>
+              <div className="ml-4">
+                <h3 className="text-xl font-bold text-blue-900">
+                  📞 Incoming Call
+                </h3>
+                <div className="mt-2 text-sm text-blue-700 space-y-1">
+                  <p><strong>Call ID:</strong> {incomingCall.callId}</p>
+                  <p><strong>Language:</strong> {incomingCall.language}</p>
+                  <p><strong>Time:</strong> {new Date(incomingCall.timestamp).toLocaleTimeString()}</p>
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-4">
+              <button
+                onClick={() => handleJoinCall(incomingCall.callId)}
+                className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-medium text-lg"
+              >
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                </svg>
+                Join Call
+              </button>
+              <button
+                onClick={() => handleEndCall(incomingCall.callId)}
+                className="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2 font-medium text-lg"
+              >
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                </svg>
+                Decline
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+
+
+
     </div>
   )
 }
-
-export default CallsDashboard

@@ -152,7 +152,7 @@ interface CallListProps {
   onEndCall: (id: string) => void
 }
 
-export function CallList({ calls, onJoinCall, onEndCall }: CallListProps) {
+export function CallList({  }: CallListProps) {
   return (
     <div className="bg-white rounded-lg shadow overflow-hidden">
       {/* Header */}
@@ -168,7 +168,7 @@ export function CallList({ calls, onJoinCall, onEndCall }: CallListProps) {
       </div>
 
       {/* List Items */}
-      {calls.length > 0 ? (
+      {/* {calls.length > 0 ? (
         <div className="divide-y divide-gray-200">
           {calls.map((call) => (
             <CallListItem
@@ -183,7 +183,7 @@ export function CallList({ calls, onJoinCall, onEndCall }: CallListProps) {
         <div className="py-12 text-center">
           <p className="text-gray-500">No active calls at the moment</p>
         </div>
-      )}
+      )} */}
     </div>
   )
 }
