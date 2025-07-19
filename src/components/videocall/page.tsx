@@ -1,49 +1,432 @@
-import CallHeader from "./callHeader";
-import OngoingCall from "./currentCall";
-import GuestInfor from "./guestInformation";
-import GuestProfile from "./guestProfile";
-import GuestSign from "./guestSign";
-import Identity from "./guestIdentity";
-import ReservationInfor from "./reservationInformation";
-import ListingInfor from "./listingInformation";
-import { Building } from "lucide-react";
-import BuildingInfor from "./buildingInformation";
+'use client'
 
-export default function VideoCall() {
+import { useEffect, useState, useRef } from 'react';
+import CallHeader from "./callHeader";
+// Import Twilio Video
+import { connect, Room, RemoteParticipant, LocalTrack, Track } from 'twilio-video';
+
+interface VideoCallProps {
+    callId?: string
+    roomData?: {
+        roomName: string
+        operatorToken: string
+        guestToken: string
+    }
+}
+
+export default function VideoCall({ callId, roomData }: VideoCallProps) {
+    const [room, setRoom] = useState<Room | null>(null)
+    const [isConnected, setIsConnected] = useState(false)
+    const [localTracks, setLocalTracks] = useState<LocalTrack[]>([])
+    const [isMuted, setIsMuted] = useState(false)
+    const [isVideoOn, setIsVideoOn] = useState(true)
+    const [connectionStatus, setConnectionStatus] = useState('Initializing...')
+    const [error, setError] = useState('')
+    const [participants, setParticipants] = useState<Map<string, RemoteParticipant>>(new Map())
+
+    const localVideoRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>
+    const remoteVideoRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>
+
+    useEffect(() => {
+        if (callId && roomData) {
+            console.log('🎥 [VideoCall] Initializing Twilio Video call for:', callId)
+            console.log('🎥 [VideoCall] Room data:', roomData)
+            initializeTwilioVideo()
+        }
+
+        return () => {
+            cleanup()
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [callId, roomData])
+
+    const initializeTwilioVideo = async () => {
+        try {
+            setConnectionStatus('Connecting to video room...')
+            setError('')
+
+            // Use operator token (you could determine this based on user type)
+            const token = roomData?.operatorToken || roomData?.guestToken
+            const roomName = roomData?.roomName
+
+            if (!token || !roomName) {
+                throw new Error('Missing token or room name')
+            }
+
+            console.log('🎥 [VideoCall] Connecting to room with token...')
+
+            // Connect to Twilio Video room
+            const twilioRoom = await connect(token, {
+                name: roomName,
+                audio: true,
+                video: { width: 640, height: 480, frameRate: 24 },
+                bandwidthProfile: {
+                    video: {
+                        mode: 'collaboration',
+                        maxTracks: 10,
+                        renderDimensions: {
+                            high: { height: 720, width: 1280 },
+                            standard: { height: 480, width: 640 },
+                            low: { height: 240, width: 320 }
+                        }
+                    }
+                },
+                dominantSpeaker: true,
+                maxAudioBitrate: 16000,
+                maxVideoBitrate: 2400000,
+                preferredVideoCodecs: ['VP8', 'H264'],
+                logLevel: 'warn'
+            })
+
+            console.log('✅ [VideoCall] Connected to Twilio room:', twilioRoom.name)
+            setRoom(twilioRoom)
+            setIsConnected(true)
+            setConnectionStatus('Connected to video room')
+
+            // Handle local participant (yourself)
+            handleLocalParticipant(twilioRoom)
+
+            // Handle existing remote participants
+            twilioRoom.participants.forEach(handleRemoteParticipant)
+
+            // Handle new participants joining
+            twilioRoom.on('participantConnected', handleRemoteParticipant)
+            twilioRoom.on('participantDisconnected', handleParticipantDisconnected)
+
+            // Handle room events
+            twilioRoom.on('disconnected', handleRoomDisconnected)
+
+        } catch (error: unknown) {
+            console.error('❌ [VideoCall] Error connecting to Twilio Video:', error)
+
+            let errorMessage = 'Failed to connect to video room'
+
+            if (
+                typeof error === 'object' &&
+                error !== null &&
+                'message' in error &&
+                typeof (error as { message: string }).message === 'string'
+            ) {
+                const err = error as { message: string; name?: string };
+                if (err.message.includes('token')) {
+                    errorMessage = 'Invalid access token. Please try again.'
+                } else if (err.message.includes('room')) {
+                    errorMessage = 'Room not found or expired.'
+                } else if ('name' in err && err.name === 'NotAllowedError') {
+                    errorMessage = 'Camera and microphone access denied. Please allow access and try again.'
+                } else {
+                    errorMessage = err.message
+                }
+            }
+
+            setError(errorMessage)
+            setConnectionStatus('Failed to connect')
+        }
+    }
+
+    const handleLocalParticipant = (twilioRoom: Room) => {
+        const localParticipant = twilioRoom.localParticipant
+        console.log('🎥 [VideoCall] Local participant:', localParticipant.identity)
+
+        // Attach local video tracks
+        localParticipant.videoTracks.forEach(publication => {
+            if (publication.track && localVideoRef.current) {
+                const videoElement = publication.track.attach()
+                localVideoRef.current.appendChild(videoElement)
+            }
+        })
+
+        // Store local tracks
+        const tracks: LocalTrack[] = []
+        localParticipant.audioTracks.forEach(publication => {
+            if (publication.track) tracks.push(publication.track)
+        })
+        localParticipant.videoTracks.forEach(publication => {
+            if (publication.track) tracks.push(publication.track)
+        })
+        setLocalTracks(tracks)
+    }
+
+    const handleRemoteParticipant = (participant: RemoteParticipant) => {
+        console.log('👥 [VideoCall] Remote participant connected:', participant.identity)
+
+        setParticipants(prev => new Map(prev.set(participant.sid, participant)))
+
+        // Attach existing tracks
+        participant.tracks.forEach(publication => {
+            if (publication.isSubscribed && publication.track) {
+                attachTrack(publication.track)
+            }
+        })
+
+        // Handle new tracks
+        participant.on('trackSubscribed', (track) => {
+            console.log('📹 [VideoCall] Track subscribed:', track.kind)
+            attachTrack(track)
+        })
+
+        participant.on('trackUnsubscribed', (track) => {
+            console.log('📹 [VideoCall] Track unsubscribed:', track.kind)
+            detachTrack(track)
+        })
+    }
+
+    const handleParticipantDisconnected = (participant: RemoteParticipant) => {
+        console.log('👋 [VideoCall] Participant disconnected:', participant.identity)
+        setParticipants(prev => {
+            const newMap = new Map(prev)
+            newMap.delete(participant.sid)
+            return newMap
+        })
+        // Add this: if the remote participant is the guest, end the call for operator
+        if (participant.identity && participant.identity.startsWith('guest')) {
+            console.log('[VideoCall] Guest left, operator will end call');
+            endCall();
+        }
+    }
+
+    const handleRoomDisconnected = () => {
+        console.log('📞 [VideoCall] Room disconnected')
+        setIsConnected(false)
+        setRoom(null)
+        cleanup()
+    }
+
+    const attachTrack = (track: Track) => {
+        if (track.kind === 'video' && remoteVideoRef.current) {
+            // Cast to VideoTrack to use attach()
+            const videoTrack = track as import('twilio-video').LocalVideoTrack | import('twilio-video').RemoteVideoTrack;
+            const videoElement = videoTrack.attach();
+            videoElement.style.width = '100%'
+            videoElement.style.height = '100%'
+            videoElement.style.objectFit = 'cover'
+            remoteVideoRef.current.innerHTML = '' // Clear previous content
+            remoteVideoRef.current.appendChild(videoElement)
+        } else if (track.kind === 'audio') {
+            // Cast to LocalAudioTrack or RemoteAudioTrack to use attach()
+            const audioTrack = track as import('twilio-video').LocalAudioTrack | import('twilio-video').RemoteAudioTrack;
+            const audioElement = audioTrack.attach();
+            document.body.appendChild(audioElement)
+        }
+    }
+
+    const detachTrack = (track: unknown) => {
+        if (
+            track &&
+            typeof track === 'object' &&
+            typeof (track as { detach?: unknown }).detach === 'function'
+        ) {
+            (track as { detach: () => HTMLElement[] }).detach().forEach((element: HTMLElement) => {
+                element.remove()
+            })
+        }
+    }
+
+    const cleanup = () => {
+        console.log('🧹 [VideoCall] Cleaning up Twilio Video connection')
+        if (room) {
+            room.disconnect()
+        }
+        localTracks.forEach(track => {
+            if (
+                track &&
+                typeof track === 'object' &&
+                typeof (track as { stop?: unknown }).stop === 'function'
+            ) {
+                (track as { stop: () => void }).stop()
+            }
+        })
+        setLocalTracks([])
+        setParticipants(new Map())
+    }
+
+    const toggleMute = () => {
+        if (room?.localParticipant) {
+            room.localParticipant.audioTracks.forEach(publication => {
+                if (publication.track) {
+                    if (!isMuted) {
+                        // Stop and unpublish audio track
+                        publication.track.stop();
+                        room.localParticipant.unpublishTrack(publication.track);
+                    } else {
+                        // Re-enable audio by creating a new track
+                        navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+                            const audioTrack = stream.getAudioTracks()[0];
+                            room.localParticipant.publishTrack(audioTrack);
+                        });
+                    }
+                }
+            });
+            setIsMuted(!isMuted);
+            console.log('🔊 [VideoCall] Audio', !isMuted ? 'muted' : 'unmuted');
+        }
+    }
+
+    const toggleVideo = async () => {
+        if (room?.localParticipant) {
+            // Find the first video track publication
+            const videoPublications = Array.from(room.localParticipant.videoTracks.values());
+            const publication = videoPublications[0];
+
+            if (isVideoOn) {
+                // Stop and unpublish video track
+                if (publication && publication.track) {
+                    publication.track.stop();
+                    room.localParticipant.unpublishTrack(publication.track);
+                }
+                if (localVideoRef.current) localVideoRef.current.innerHTML = '';
+                setIsVideoOn(false);
+                console.log('📹 [VideoCall] Video disabled');
+            } else {
+                // Only create and publish a new video track if there are no video tracks published
+                if (!videoPublications.length || !videoPublications.some(pub => pub.track)) {
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                        const videoTrack = stream.getVideoTracks()[0];
+                        await room.localParticipant.publishTrack(videoTrack);
+                        // Attach the new video track to the local video element
+                        if (localVideoRef.current) {
+                            localVideoRef.current.innerHTML = '';
+                            const videoElement = document.createElement('video');
+                            videoElement.srcObject = new MediaStream([videoTrack]);
+                            videoElement.autoplay = true;
+                            videoElement.muted = true;
+                            videoElement.style.width = '100%';
+                            videoElement.style.height = '100%';
+                            videoElement.style.objectFit = 'cover';
+                            localVideoRef.current.appendChild(videoElement);
+                        }
+                        setIsVideoOn(true);
+                        console.log('📹 [VideoCall] Video enabled and published');
+                    } catch (err) {
+                        console.error('❌ [VideoCall] Error enabling video:', err);
+                    }
+                } else {
+                    // If a video track is already published, just enable and attach it
+                    if (publication && publication.track) {
+                        publication.track.enable();
+                        if (localVideoRef.current) {
+                            localVideoRef.current.innerHTML = '';
+                            const videoElement = publication.track.attach();
+                            videoElement.style.width = '100%';
+                            videoElement.style.height = '100%';
+                            videoElement.style.objectFit = 'cover';
+                            localVideoRef.current.appendChild(videoElement);
+                        }
+                        setIsVideoOn(true);
+                        console.log('📹 [VideoCall] Video enabled');
+                    }
+                }
+            }
+        }
+    }
+
+    const endCall = () => {
+        console.log('📞 [VideoCall] Ending call')
+        cleanup()
+        window.location.href = '/home'
+    }
+
+    const retryConnection = () => {
+        setError('')
+        initializeTwilioVideo()
+    }
+
     return (
         <div className="w-screen bg-gray-50 flex items-center justify-center flex-col gap-2">
             <CallHeader />
-            <div className="w-full flex h-full ">
-                <div className="w-300 flex flex-col h-full gap-4 justify-center items-center">
-                    <div className="flex gap-6 w-full max-w-6xl">
-                        <OngoingCall />
-                        <Identity />
-                    </div>
-                    <div className="flex w-full gap-6 max-w-6xl ">
-                        <div className="flex flex-col gap-4 flex-1 h-full">
-                            <div className="flex-1">
-                                <GuestSign />
-                            </div>
-                            <div className="flex-1">
-                                <GuestProfile />
-                            </div>
-                        </div>
 
-                        <div className="flex-1 h-full">
-                            <GuestInfor />
+            {/* Error Display */}
+            {error && (
+                <div className="w-full max-w-4xl bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h3 className="font-bold">Connection Error</h3>
+                            <p>{error}</p>
                         </div>
+                        <button
+                            onClick={retryConnection}
+                            className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+                        >
+                            Retry
+                        </button>
                     </div>
-
                 </div>
-                <div className="w-160 flex flex-col h-full gap-3 ">
-                    <div className="flex flex-col gap-4 w-full max-w-6xl">
-                        <ReservationInfor />
-                        <ListingInfor />
-                        <BuildingInfor />
-                    </div>
-                </div >
-            </div>
-        </div>
+            )}
 
+            {/* Status Display */}
+            <div className="w-full max-w-4xl bg-blue-100 border border-blue-400 text-blue-700 px-4 py-2 rounded mb-4">
+                <p><strong>Status:</strong> {connectionStatus}</p>
+                {callId && <p><strong>Call ID:</strong> {callId}</p>}
+                {roomData?.roomName && <p><strong>Room:</strong> {roomData.roomName}</p>}
+                <p><strong>Participants:</strong> {participants.size + (isConnected ? 1 : 0)}</p>
+            </div>
+
+            {/* Video Container */}
+            <div className="relative bg-gray-900 aspect-video w-full max-w-4xl rounded-lg overflow-hidden">
+                {participants.size === 0 ? (
+                    // Show local video full screen if no remote participants
+                    <div className="w-full h-full flex items-center justify-center bg-gray-900">
+                        <div ref={localVideoRef} className="w-full h-full bg-gray-700" />
+                        <div className="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-sm">
+                            You (Operator)
+                        </div>
+                    </div>
+                ) : (
+                    // Show remote video full screen, local video as PiP
+                    <div className="w-full h-full relative">
+                        <div ref={remoteVideoRef} className="w-full h-full bg-gray-800" />
+                        <div className="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-sm">
+                            Guest
+                        </div>
+                        {/* Local video PiP */}
+                        <div className="absolute top-4 right-4 w-48 h-36 bg-gray-700 rounded-lg overflow-hidden shadow-lg">
+                            <div ref={localVideoRef} className="w-full h-full bg-gray-700" />
+                            <div className="absolute bottom-1 left-1 bg-black bg-opacity-50 text-white px-1 py-0.5 rounded text-xs">
+                                You
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Controls */}
+            <div className="bg-gray-800 p-4 flex justify-center space-x-4 rounded-lg">
+                <button
+                    onClick={toggleMute}
+                    disabled={!isConnected || !!error}
+                    className={`p-3 rounded-full transition-colors ${isMuted ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50 disabled:cursor-not-allowed`}
+                >
+                    {isMuted ? (
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
+                    ) : (
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 715 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
+                        </svg>
+                    )}
+                </button><button
+                    onClick={toggleVideo}
+                    disabled={!isConnected || !!error}
+                    className={`p-3 rounded-full transition-colors ${!isVideoOn ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50 disabled:cursor-not-allowed`}
+                >
+                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" />
+                    </svg>
+                </button><button
+                    onClick={endCall}
+                    className="bg-red-600 text-white px-6 py-3 rounded-full hover:bg-red-700 transition-colors flex items-center gap-2"
+                >
+                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 6.707 6.293a1 1 0 00-1.414 1.414L8.586 11l-3.293 3.293a1 1 0 001.414 1.414L10 12.414l3.293 3.293a1 1 0 001.414-1.414L11.414 11l3.293-3.293z" clipRule="evenodd" />
+                    </svg>
+                    End Call
+                </button>
+            </div>
+            </div>
     )
 }
+
+
+
