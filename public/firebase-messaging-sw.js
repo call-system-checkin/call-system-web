@@ -26,7 +26,48 @@ try {
   // Handle background messages
   messaging.onBackgroundMessage((payload) => {
     console.log('[firebase-messaging-sw.js] Received background message:', payload)
+    console.log('[firebase-messaging-sw.js] Payload data:', payload.data)
+    console.log('[firebase-messaging-sw.js] Payload notification:', payload.notification)
     
+    // Check if this is an incoming call notification
+    if (payload.data && payload.data.callId) {
+      console.log('[firebase-messaging-sw.js] Processing incoming call notification - callId:', payload.data.callId)
+      
+      // Send message to active tabs instead of showing notification
+      self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then((clientList) => {
+        console.log('[firebase-messaging-sw.js] Found clients:', clientList.length)
+        
+        let messageSent = false
+        for (const client of clientList) {
+          console.log('[firebase-messaging-sw.js] Checking client URL:', client.url)
+          if (client.url.includes('/home')) {
+            console.log('[firebase-messaging-sw.js] Sending INCOMING_CALL message to client:', client.url)
+            console.log('[firebase-messaging-sw.js] Message payload being sent:', payload.data)
+            client.postMessage({
+              type: 'INCOMING_CALL',
+              payload: payload.data
+            })
+            messageSent = true
+            console.log('[firebase-messaging-sw.js] Message sent to client successfully')
+          }
+        }
+        
+        if (!messageSent) {
+          console.log('[firebase-messaging-sw.js] No active home tab found, available URLs:', clientList.map(c => c.url))
+        } else {
+          console.log('[firebase-messaging-sw.js] Successfully sent message to active tab(s)')
+        }
+      }).catch(error => {
+        console.error('[firebase-messaging-sw.js] Error sending message to clients:', error)
+      })
+      
+      // Always return to prevent default notification behavior for incoming calls
+      return
+    } else {
+      console.log('[firebase-messaging-sw.js] Not an incoming call notification - missing callId')
+    }
+    
+    // For other types of notifications, show the browser notification
     const title = payload.notification?.title || payload.data?.title || 'New Message'
     const body = payload.notification?.body || payload.data?.body || 'You have a new notification'
     
@@ -61,12 +102,17 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     clients.matchAll({ includeUncontrolled: true, type: 'window' }).then((clientList) => {
       for (const client of clientList) {
-        if (client.url.includes('home/call') && 'focus' in client) {
+        if (client.url.includes('/home') && 'focus' in client) {
+          // Send incoming call message to the focused client
+          client.postMessage({
+            type: 'INCOMING_CALL',
+            payload: event.notification.data
+          })
           return client.focus()
         }
       }
       if (clients.openWindow) {
-        return clients.openWindow('/home/call')
+        return clients.openWindow('/home')
       }
     })
   )
