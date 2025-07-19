@@ -1,4 +1,3 @@
-import { FaMicrophone, FaVideo, FaPhoneSlash } from "react-icons/fa";
 
 export default function ListingInfor() {
     return (
