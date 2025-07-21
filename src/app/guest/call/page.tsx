@@ -55,7 +55,7 @@ function GuestCallContent() {
 
     const endCall = () => {
         console.log('📞 [GuestCall] Guest ending call');
-        endCallForBoth('guest_ended_call');
+        endCallForBoth('guest_left');
     };
 
     const participantCount = participants.size + (isConnected ? 1 : 0);
@@ -103,9 +103,9 @@ function GuestCallContent() {
             />
 
             <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
-                <p><strong>GUEST DEBUG:</strong> Remote Participants: {participants.size}, Connected: {isConnected ? 'Yes' : 'No'}</p>
+                {/* <p><strong>GUEST DEBUG:</strong> Remote Participants: {participants.size}, Connected: {isConnected ? 'Yes' : 'No'}</p>
                 <p><strong>Total in Call:</strong> {participantCount} (You + {participants.size} others)</p>
-                <p><strong>Layout:</strong> {participants.size > 0 ? 'Operator in big screen, You in small screen' : 'You in full screen'}</p>
+                <p><strong>Layout:</strong> {participants.size > 0 ? 'Operator in big screen, You in small screen' : 'You in full screen'}</p> */}
                 <p><strong>Remote Participant IDs:</strong> {Array.from(participants.keys()).join(', ') || 'None'}</p>
             </div>
         </div>
