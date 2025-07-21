@@ -151,23 +151,7 @@ export const useTwilioVideo = ({ callId, roomData, userType = 'operator' }: UseT
             console.error('[TwilioVideo] Connection error:', error);
         }
     });
-
-    useEffect(() => {
-        if (!callId || !roomData) return; // <-- Fix: Only run if both are present
-
-        console.log('🎥 [VideoCall] Initializing Twilio Video call for:', callId, roomData);
-        initializeTwilioVideo();
-
-        return () => {
-            console.log('[TwilioVideo] useEffect cleanup');
-            cleanup();
-        };
-        // Only depend on callId and roomData to avoid infinite loop
-        // Remove cleanup from deps to avoid re-running on every render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [callId, roomData]);
-
-    const initializeTwilioVideo = async () => {
+        const initializeTwilioVideo = async () => {
         const token = userType === 'guest' ? roomData?.guestToken : roomData?.operatorToken;
         const roomName = roomData?.roomName;
 
@@ -184,6 +168,22 @@ export const useTwilioVideo = ({ callId, roomData, userType = 'operator' }: UseT
             handleLocalParticipant(twilioRoom);
         });
     };
+
+    useEffect(() => {
+        if (!callId || !roomData) return; // <-- Fix: Only run if both are present
+
+        console.log('🎥 [VideoCall] Initializing Twilio Video call for:', callId, roomData);
+        initializeTwilioVideo();
+
+        return () => {
+            console.log('[TwilioVideo] useEffect cleanup');
+            cleanup();
+        };
+        // Only depend on callId and roomData to avoid infinite loop
+        // Remove cleanup from deps to avoid re-running on every render
+    }, [callId, roomData]);
+
+
 
     return {
         room,
@@ -202,4 +202,3 @@ export const useTwilioVideo = ({ callId, roomData, userType = 'operator' }: UseT
         checkAudioLevels: mediaManager.checkAudioLevels
     };
 };
-
