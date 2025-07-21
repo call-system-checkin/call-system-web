@@ -2,7 +2,7 @@ import axios from "axios";
 import { eraseCookie, getCookie, setCookie } from "@/utils/cookies";
 
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.kimtry.blog";
+const API_URL = process.env.NEST_PUBLIC_API_URL || "https://api.kimtry.blog";
 
 const axiosInstance = axios.create({
   baseURL: API_URL,
