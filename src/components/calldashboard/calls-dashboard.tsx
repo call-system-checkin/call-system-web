@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { CallList } from "./call-list-item"
 // import DashboardControls from "./dashboard-controls"
+import axiosInstance from '@/libs/axios'; // Make sure this import exists
 
 // Extend the Window interface to include testIncomingCall
 declare global {
@@ -41,6 +42,7 @@ interface IncomingCall {
   operatorId: string
   timestamp: string
   language?: string
+  roomName?: string // Add roomName if available
 }
 
 interface ActiveCall {
@@ -77,7 +79,8 @@ export default function CallsDashboard() {
         callId: event.detail.callId,
         operatorId: event.detail.operatorId,
         timestamp: event.detail.timestamp,
-        language: event.detail.language || 'en'
+        language: event.detail.language || 'en',
+        roomName: event.detail.roomName // <-- Add this line
       })
     }
 
@@ -90,7 +93,8 @@ export default function CallsDashboard() {
           callId: event.data.payload.callId,
           operatorId: event.data.payload.operatorId,
           timestamp: event.data.payload.timestamp,
-          language: event.data.payload.language || 'en'
+          language: event.data.payload.language || 'en',
+          roomName: event.data.payload.roomName // <-- Add this line
         })
       }
     }
@@ -119,18 +123,18 @@ export default function CallsDashboard() {
     }
 
     // Add a test function for debugging (only in development)
-    if (process.env.NODE_ENV === 'development') {
-      const testEventListener = () => {
-        console.log('[CallsDashboard] Test function called - simulating incoming call')
-        setIncomingCall({
-          callId: 'test-call-' + Date.now(),
-          operatorId: '686cb048a45f2be742a65f07',
-          timestamp: new Date().toISOString(),
-          language: 'en'
-        })
-      }
-      window.testIncomingCall = testEventListener
-    }
+    // if (process.env.NODE_ENV === 'development') {
+    //   const testEventListener = () => {
+    //     console.log('[CallsDashboard] Test function called - simulating incoming call')
+    //     setIncomingCall({
+    //       callId: 'test-call-' + Date.now(),
+    //       operatorId: '686cb048a45f2be742a65f07',
+    //       timestamp: new Date().toISOString(),
+    //       language: 'en'
+    //     })
+    //   }
+    //   window.testIncomingCall = testEventListener
+    // }
 
     // Cleanup function
     return () => {
@@ -143,10 +147,40 @@ export default function CallsDashboard() {
     }
   }, [])
 
-  const handleJoinCall = (callId: string) => {
-    console.log('Joining call:', callId)
-    // Redirect to the video call page with the callId as a parameter
-    window.location.href = `/home/call?callId=${callId}`
+  interface JoinRoomResponse {
+    success: boolean;
+    token: string;
+    [key: string]: any;
+  }
+
+  const handleJoinCall = async (callId: string, roomName?: string) => {
+    console.log('Joining call with ID:', callId, 'Room name:', roomName);
+    if (!roomName || roomName === 'undefined') {
+      alert('Room name is missing. Cannot join call.');
+      return;
+    }
+
+    // Get operator identity (from localStorage or context)
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const operatorIdentity = user.id || user.email || 'operator';
+
+    try {
+      // Request Twilio access token from backend
+      const response = await axiosInstance.post<JoinRoomResponse>('/rooms/join', {
+        roomName,
+        identity: operatorIdentity,
+        userType: 'operator'
+      });
+      if (response.data && response.data.success && response.data.token) {
+        // Redirect to video call page with token and room info
+        window.location.href = `/home/call?room=${roomName}&token=${response.data.token}&callId=${callId}`;
+      } else {
+        alert('Failed to get access token for room.');
+      }
+    } catch (err) {
+      alert('Error joining room: ' + (typeof err === 'object' && err !== null && 'message' in err ? (err as any).message : 'Unknown error'));
+    }
+
     // Clear incoming call after joining
     if (incomingCall && incomingCall.callId === callId) {
       setIncomingCall(null)
@@ -229,7 +263,7 @@ export default function CallsDashboard() {
             </div>
             <div className="flex gap-4">
               <button
-                onClick={() => handleJoinCall(incomingCall.callId)}
+                onClick={() => handleJoinCall(incomingCall.callId, incomingCall.roomName)}
                 className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-medium text-lg"
               >
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
