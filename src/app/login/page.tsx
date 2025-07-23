@@ -143,16 +143,16 @@ export default function LoginPage() {
       // Generate a consistent callId for this session
       const callId = `call-${Date.now()}`
       const guestId = `guest-${Date.now()}`
-      const operatorId = '686cb048a45f2be742a65f07'
+      const operatorId = '688044792978fa18f4ca6a5f' // <-- Use the correct operatorId from your DB
       
       console.log('📋 [Guest] Creating room with:', { callId, guestId, operatorId })
       
+      // Remove operatorId from payload
       try {
         // Try to create room via backend
         console.log('🔄 [Guest] Attempting to create room via backend...')
         const response = await axiosInstance.post('/rooms/create', {
           guestId,
-          operatorId,
           callId,
           guestInfo: {
             name: guestFormData.name,
@@ -209,7 +209,7 @@ export default function LoginPage() {
         }))
         
         console.log('📱 [Guest] Redirecting to offline waiting page...')
-        router.push(`/guest/waiting?name=${encodeURIComponent(guestFormData.name)}&email=${encodeURIComponent(guestFormData.email)}&mode=offline`)
+        // router.push(`/guest/waiting?name=${encodeURIComponent(guestFormData.name)}&email=${encodeURIComponent(guestFormData.email)}&mode=offline`)
         return;
       }
       
@@ -437,4 +437,4 @@ export default function LoginPage() {
     </div>
   )
 }
-             
+
