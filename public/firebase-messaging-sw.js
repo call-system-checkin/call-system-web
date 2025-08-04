@@ -117,3 +117,41 @@ self.addEventListener('notificationclick', (event) => {
     })
   )
 })
+self.addEventListener('push', function(event) {
+  console.log('[firebase-messaging-sw.js] Raw push event:', event);
+  try {
+    const data = event.data ? event.data.json() : {};
+    console.log('[firebase-messaging-sw.js] Push event data:', data);
+
+    // Show notification for all push events (including test from Firebase Console)
+    const title = data.notification?.title || data.data?.title || 'New Message';
+    const body = data.notification?.body || data.data?.body || 'You have a new notification';
+
+    const notificationOptions = {
+      body: body,
+      icon: '/globe.avg',
+      badge: '/globe.avg',
+      data: data.data || {},
+      tag: 'fcm-notification',
+      requireInteraction: true,
+      actions: [
+        { action: 'open', title: 'Open' },
+        { action: 'close', title: 'Close' }
+      ]
+    };
+
+    self.registration.showNotification(title, notificationOptions);
+
+    // Optionally, post message to all clients
+    self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then(clients => {
+      clients.forEach(client => {
+        client.postMessage({
+          type: 'PUSH_EVENT',
+          payload: data
+        });
+      });
+    });
+  } catch (err) {
+    console.error('[firebase-messaging-sw.js] Error handling push event:', err);
+  }
+});
