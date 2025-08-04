@@ -1,9 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { CallList } from "./call-list-item"
 // import DashboardControls from "./dashboard-controls"
 import axiosInstance from '@/libs/axios'; // Make sure this import exists
+import CallHistory from "./call-history"; // <-- Add this import
 
 // Extend the Window interface to include testIncomingCall
 declare global {
@@ -63,11 +64,35 @@ interface ActiveCall {
   }
 }
 
+interface GuestInfo {
+  guestId: string
+  fcmToken: string
+  deviceType?: string
+  // browser?: string
+}
+
+interface CallHistoryItem {
+  callId: string
+  guestId: string
+  operatorId: string
+  startedAt: string
+  endedAt?: string
+  status: string
+  guestDeviceType?: string
+  guestFcmToken?: string
+}
+
 export default function CallsDashboard() {
   const [calls] = useState<ActiveCall[]>([])
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null)
+  const [guestInfo, setGuestInfo] = useState<GuestInfo | null>(null);
+  const [callHistory, setCallHistory] = useState<CallHistoryItem[]>([]);
+  const [callBackGuestInfo, setCallBackGuestInfo] = useState<{
+    callId: any; guestId: string, fcmToken: string, deviceType?: string 
+} | null>(null);
   const [] = useState(10)
   const [] = useState('')
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     console.log('[CallsDashboard] Component mounted, setting up event listeners...')
@@ -122,21 +147,6 @@ export default function CallsDashboard() {
       })
     }
 
-    // Add a test function for debugging (only in development)
-    // if (process.env.NODE_ENV === 'development') {
-    //   const testEventListener = () => {
-    //     console.log('[CallsDashboard] Test function called - simulating incoming call')
-    //     setIncomingCall({
-    //       callId: 'test-call-' + Date.now(),
-    //       operatorId: '686cb048a45f2be742a65f07',
-    //       timestamp: new Date().toISOString(),
-    //       language: 'en'
-    //     })
-    //   }
-    //   window.testIncomingCall = testEventListener
-    // }
-
-    // Cleanup function
     return () => {
       console.log('[CallsDashboard] Component unmounting, cleaning up event listeners...')
       window.removeEventListener('incoming-call', handleCustomEvent as EventListener)
@@ -195,99 +205,256 @@ export default function CallsDashboard() {
     }
     // Add logic to end the call if needed
   }
+  useEffect(() => {
+    // Load incoming call from localStorage on mount
+    const savedCall = localStorage.getItem('incomingCall');
+    if (savedCall) {
+      setIncomingCall(JSON.parse(savedCall));
+    }
+  }, []);
+  useEffect(() => {
+    // Save incoming call to localStorage
+    if (incomingCall) {
+      localStorage.setItem('incomingCall', JSON.stringify(incomingCall));
+    } else {
+      localStorage.removeItem('incomingCall');
+    }
+  }, [incomingCall]);
+
+  useEffect(() => {
+    if (incomingCall && audioRef.current) {
+      // Play sound when incoming call appears
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().catch(() => { });
+    }
+    // Optionally, pause sound when incomingCall is cleared
+    if (!incomingCall && audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+  }, [incomingCall]);
+
+  useEffect(() => {
+    // Fetch guest info when incomingCall changes
+    if (incomingCall?.callId) {
+      axiosInstance.get<{ success: boolean; guestInfo?: GuestInfo }>(`/rooms/guest-info/${incomingCall.callId}`)
+        .then(res => {
+          if (res.data && res.data.success) {
+            setGuestInfo(res.data.guestInfo ?? null);
+          } else {
+            setGuestInfo(null);
+          }
+        })
+        .catch(() => setGuestInfo(null));
+    } else {
+      setGuestInfo(null);
+    }
+  }, [incomingCall]);
+
+  // Fetch call history only once on mount
+  useEffect(() => {
+    const fetchHistory = () => {
+      axiosInstance
+        .get('/rooms/history?take=10&skip=0')
+        .then(res => {
+          console.log('[CallHistory] Response type:', typeof res.data, res.data);
+          // If response is a string, it's not JSON
+          if (typeof res.data === 'string') {
+            console.error('API returned string, not JSON. Check backend and ngrok setup.');
+            setCallHistory([]);
+            return;
+          }
+          const data = res.data as { success: boolean; history: CallHistoryItem[] };
+          if (data.success && Array.isArray(data.history)) {
+            setCallHistory(data.history);
+          } else {
+            setCallHistory([]);
+          }
+        })
+        .catch((err) => {
+          console.error('Failed to fetch call history:', err);
+          setCallHistory([]);
+        });
+    };
+    fetchHistory();
+  }, []); // <-- run only once on mount
+
+  const handleCallBackFromHistory = (item: CallHistoryItem) => {
+    if (item.guestFcmToken) {
+      setCallBackGuestInfo({
+        guestId: item.guestId, // This will be treated as deviceId
+        fcmToken: item.guestFcmToken,
+        deviceType: item.guestDeviceType,
+        callId: item.callId,
+      } as any);
+    } else {
+      setCallBackGuestInfo(null);
+      alert('No guest FCM token found for this call.');
+    }
+  };
+
+  const handleCallBack = async () => {
+    if (
+      !callBackGuestInfo?.callId ||
+      !callBackGuestInfo?.guestId
+    ) {
+      alert('Missing required fields for call back.');
+      return;
+    }
+    
+    const payload = {
+      callId: callBackGuestInfo.callId,
+      deviceId: callBackGuestInfo.guestId, // Use as deviceId
+    };
+    
+    console.log('[CallBack] Using deviceId for call back:', payload);
+    
+    try {
+      const response = await axiosInstance.post<{ success: boolean; roomName?: string; operatorToken?: string }>('/device/call-back', payload, {
+        headers: {
+          'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key',
+        }
+      });
+      
+      console.log('[CallBack] Response:', response);
+
+      // If operatorToken is missing, request it from backend before redirecting
+      if (
+        response.data?.success &&
+        response.data.roomName &&
+        !response.data.operatorToken
+      ) {
+        // Request operator token for the room
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        const operatorIdentity = user.id || user.email || 'operator';
+        const tokenRes = await axiosInstance.post<{ success: boolean; token: string }>('/rooms/join', {
+          roomName: response.data.roomName,
+          identity: operatorIdentity,
+          userType: 'operator'
+        });
+        if (tokenRes.data?.success && tokenRes.data.token) {
+          window.location.href = `/home/call?room=${response.data.roomName}&token=${tokenRes.data.token}&callId=${callBackGuestInfo.callId}`;
+        } else {
+          alert('Failed to get operator token for room.');
+        }
+        return;
+      }
+
+      // Redirect operator to the room if operatorToken is present
+      if (
+        response.data?.success &&
+        response.data.roomName &&
+        response.data.operatorToken
+      ) {
+        window.location.href = `/home/call?room=${response.data.roomName}&token=${response.data.operatorToken}&callId=${callBackGuestInfo.callId}`;
+      } else {
+        alert('Missing operator token in response. Cannot join room.');
+      }
+      
+    } catch (err: any) {
+      alert(err?.response?.data?.message || 'Failed to send call back notification.');
+      console.error('[CallBack] Error:', err);
+    }
+  };
 
   return (
     <div className="p-6 space-y-6">
       <h1 className="text-2xl font-bold text-gray-900">Call Dashboard</h1>
+      {/* Optional: Add manual refresh button */}
+      {/* <button
+        className="mb-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+        onClick={() => {
+          axiosInstance
+            .get('/rooms/history?take=10&skip=0')
+            .then(res => {
+              const data = res.data as { success: boolean; history: CallHistoryItem[] };
+              if (data.success && Array.isArray(data.history)) {
+                setCallHistory(data.history);
+              } else {
+                setCallHistory([]);
+              }
+            })
+            .catch((err) => {
+              console.error('Failed to fetch call history:', err);
+              setCallHistory([]);
+            });
+        }}
+      >
+        Refresh Call History
+      </button> */}
       {/* <DashboardControls
-        displayCount={displayCount}
-        setDisplayCount={setDisplayCount}
-        searchTerm={searchTerm}
-        setSearchTerm={setSearchTerm}
-      /> */}
+          displayCount={displayCount}
+          setDisplayCount={setDisplayCount}
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+        /> */}
 
-      <CallList
+      {/* <CallList
         calls={calls}
         onJoinCall={handleJoinCall}
         onEndCall={handleEndCall}
-      />
-      <div className="flex justify-between items-center">
-
-        <div className="flex items-center gap-4">
-          {/* <div className="text-sm text-gray-500">
-            Active Calls: {calls.length}
-            {incomingCall && <span className="ml-2 text-red-600 font-medium animate-pulse">• Incoming Call</span>}
-          </div> */}
-          {/* Test Button only in development */}
-          {/* {process.env.NODE_ENV === 'development' && (
-            <button
-              onClick={() => {
-                console.log('[CallsDashboard] Test button clicked')
-                setIncomingCall({
-                  callId: 'test-call-' + Date.now(),
-                  operatorId: '686cb048a45f2be742a65f07',
-                  timestamp: new Date().toISOString(),
-                  language: 'en'
-                })
-              }}
-              className="bg-purple-600 text-white px-3 py-1 rounded text-sm hover:bg-purple-700"
-            >
-              Test Incoming Call
-            </button>
-          )} */}
-        </div>
-      </div>
+      /> */}
 
       {/* Incoming Call Alert */}
       {incomingCall && (
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-400 p-6 rounded-lg shadow-lg animate-pulse">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center animate-bounce">
-                  <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
+        <>
+          {/* Ringing sound */}
+          <audio ref={audioRef} src="/ringtone.mp3" loop autoPlay style={{ display: 'none' }} />
+          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-400 p-6 rounded-lg shadow-lg animate-pulse">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="flex-shrink-0">
+                  <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center animate-bounce">
+                    <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                </div>
+                <div className="ml-4">
+                  <h3 className="text-xl font-bold text-blue-900">
+                    📞 Incoming Call
+                  </h3>
+                  <div className="mt-2 text-sm text-blue-700 space-y-1">
+                    <p><strong>Call ID:</strong> {incomingCall.callId}</p>
+                    <p><strong>Language:</strong> {incomingCall.language}</p>
+                    <p><strong>Time:</strong> {new Date(incomingCall.timestamp).toLocaleTimeString()}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <button
+                  onClick={() => handleJoinCall(incomingCall.callId, incomingCall.roomName)}
+                  className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-medium text-lg"
+                >
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
                   </svg>
-                </div>
-              </div>
-              <div className="ml-4">
-                <h3 className="text-xl font-bold text-blue-900">
-                  📞 Incoming Call
-                </h3>
-                <div className="mt-2 text-sm text-blue-700 space-y-1">
-                  <p><strong>Call ID:</strong> {incomingCall.callId}</p>
-                  <p><strong>Language:</strong> {incomingCall.language}</p>
-                  <p><strong>Time:</strong> {new Date(incomingCall.timestamp).toLocaleTimeString()}</p>
-                </div>
+                  Join Call
+                </button>
+                <button
+                  onClick={() => handleEndCall(incomingCall.callId)}
+                  className="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2 font-medium text-lg"
+                >
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                  Decline
+                </button>
               </div>
             </div>
-            <div className="flex gap-4">
-              <button
-                onClick={() => handleJoinCall(incomingCall.callId, incomingCall.roomName)}
-                className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-medium text-lg"
-              >
-                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
-                </svg>
-                Join Call
-              </button>
-              <button
-                onClick={() => handleEndCall(incomingCall.callId)}
-                className="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2 font-medium text-lg"
-              >
-                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-                Decline
-              </button>
-            </div>
+            {/* Remove guestInfo and Call Back Guest button from here */}
           </div>
-        </div>
+        </>
       )}
 
-
-
-
+      {/* Call History Table */}
+      <CallHistory
+        callHistory={callHistory}
+        guestInfo={guestInfo}
+        callBackGuestInfo={callBackGuestInfo}
+        handleCallBackFromHistory={handleCallBackFromHistory}
+        handleCallBack={handleCallBack}
+      />
     </div>
   )
 }
