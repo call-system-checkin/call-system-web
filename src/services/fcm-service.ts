@@ -5,6 +5,7 @@ import axiosInstance from "@/libs/axios"
 export class FCMService {
   private static instance: FCMService
   private vapidKey: string
+  getMessagingInstance: any
 
   constructor() {
     this.vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY || ""

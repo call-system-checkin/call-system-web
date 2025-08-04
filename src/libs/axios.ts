@@ -2,11 +2,10 @@ import axios from "axios";
 import { eraseCookie, getCookie, setCookie } from "@/utils/cookies";
 
 
-const API_URL = process.env.NEST_PUBLIC_API_URL || "https://api.kimtry.blog" || "https://563131f98526.ngrok-free.app" || "http://localhost:3000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
 const axiosInstance = axios.create({
   baseURL: API_URL,
-  withCredentials: true, // Ensure cookies are sent with requests
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',

@@ -5,6 +5,7 @@ import { fcmService } from "@/services/fcm-service"
 import { MessagePayload } from "firebase/messaging"
 
 interface UseFCMReturn {
+  onMessage(handleForegroundMessage: (payload: any) => void): unknown
   token: string | null
   permission: NotificationPermission | null
   isSupported: boolean
@@ -64,6 +65,22 @@ export function useFCM(operatorId?: string): UseFCMReturn {
     return await fcmService.sendTestNotification(message)
   }
 
+  const onMessage = (callback: (payload: any) => void) => {
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      import('firebase/messaging').then(({ getMessaging, onMessage }) => {
+        // Use fcmService to get messaging instance if available
+        if (fcmService.getMessagingInstance) {
+          const messaging = fcmService.getMessagingInstance()
+          if (messaging) {
+            onMessage(messaging, callback)
+          }
+        }
+      }).catch(error => {
+        console.warn('[useFCM] Error setting up onMessage:', error)
+      })
+    }
+  }
+
   return {
     token,
     permission,
@@ -72,6 +89,7 @@ export function useFCM(operatorId?: string): UseFCMReturn {
     getFCMToken,
     storeFCMToken,
     sendTestNotification,
+    onMessage,
   }
 }
 
