@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import CallHeader from "./callHeader";
 // Import Twilio Video
 import { connect, Room, RemoteParticipant, LocalTrack, Track } from 'twilio-video';
+import axiosInstance from '@/libs/axios';
 
 interface VideoCallProps {
     callId?: string
@@ -26,6 +27,7 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
 
     const localVideoRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>
     const remoteVideoRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>
+    const callRecordedRef = useRef(false);
 
     useEffect(() => {
         if (callId && roomData) {
@@ -39,6 +41,55 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [callId, roomData])
+
+    // Record call start when both participants are present
+    useEffect(() => {
+        if (
+            callId &&
+            room &&
+            room.participants.size > 0 &&
+            !callRecordedRef.current
+        ) {
+            let guestId = '';
+            let operatorId = '';
+            let guestDeviceType = '';
+            room.participants.forEach(p => {
+                if (p.identity.startsWith('guest')) guestId = p.identity;
+                if (p.identity.startsWith('operator')) operatorId = p.identity;
+            });
+            if (room.localParticipant.identity.startsWith('guest')) guestId = room.localParticipant.identity;
+            if (room.localParticipant.identity.startsWith('operator')) operatorId = room.localParticipant.identity;
+
+            // Try to get guest device type from localStorage if available
+            if (guestId) {
+                const guestData = localStorage.getItem('guest_data');
+                if (guestData) {
+                    try {
+                        const parsed = JSON.parse(guestData);
+                        guestDeviceType = parsed.deviceType || '';
+                    } catch {}
+                }
+            }
+
+            axiosInstance.post('/rooms/record-start', {
+                callId,
+                guestId,
+                operatorId,
+                guestDeviceType,
+            }).then(() => {
+                callRecordedRef.current = true;
+            });
+        }
+    }, [callId, room]);
+
+    // Record call end when room disconnects
+    useEffect(() => {
+        return () => {
+            if (callId && callRecordedRef.current) {
+                axiosInstance.post('/rooms/record-end', { callId });
+            }
+        };
+    }, [callId]);
 
     const initializeTwilioVideo = async () => {
         try {

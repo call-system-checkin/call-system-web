@@ -182,7 +182,7 @@ export default function SignupPage() {
           >
             Operator Account
           </button>
-          <button
+          {/* <button
             type="button"
             onClick={() => setSignupType('guest')}
             className={`flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors ${
@@ -192,7 +192,7 @@ export default function SignupPage() {
             }`}
           >
             Guest Account
-          </button>
+          </button> */}
         </div>
       </div>
 
@@ -444,6 +444,13 @@ export default function SignupPage() {
               Already have an account?{' '}
               <a href="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
                 Sign in
+              </a>
+            </span>
+          </div>
+          <div className="mt-2 text-center">
+            <span className="text-sm text-gray-600">
+              <a href="/" className="font-medium text-green-600 hover:text-green-500">
+                Back to landing page
               </a>
             </span>
           </div>

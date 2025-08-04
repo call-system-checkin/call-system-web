@@ -1,3 +1,4 @@
+import Navigation from "@/components/common/navigation";
 import LandingPage from "@/components/landing/page";
 export default async function Page() {
 
@@ -6,8 +7,9 @@ export default async function Page() {
     
 
     return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-         <LandingPage />
+        <div className="w-full h-full flex flex-col">
+        <Navigation />
+        <LandingPage />
         </div>
     );
 }

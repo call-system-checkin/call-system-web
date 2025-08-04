@@ -3,6 +3,8 @@ import { useEffect } from 'react'
 import CallsDashboard from "@/components/calldashboard/calls-dashboard"
 import { onMessage } from "firebase/messaging"
 import { messaging } from "@/libs/firebase"
+import CallHistory from '@/components/calldashboard/call-history'
+import callHistory from '@/components/calldashboard/call-history'
 
 export default function HomePage() {
     useEffect(() => {
@@ -84,6 +86,8 @@ export default function HomePage() {
     }, [])
 
     return(
+        <>
         <CallsDashboard/>
+      </>
     )
 }
