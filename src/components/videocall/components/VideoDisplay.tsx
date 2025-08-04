@@ -1,4 +1,5 @@
 import React from 'react';
+import { RemoteParticipant } from 'twilio-video';
 
 interface VideoDisplayProps {
     participants: Map<string, unknown>;
