@@ -51,27 +51,15 @@ export function useTwilioRoomEvents({
 
         const handleParticipantDisconnected = (participant: RemoteParticipant) => {
             participantManager.removeParticipant(participant.sid);
-            console.log('[VideoCall] Participant disconnected:', participant.identity);
+            console.log('[TwilioVideoEvents] Participant disconnected:', participant.identity);
 
-            // If the local user is operator and the guest disconnected, disconnect immediately
-            if (userType === 'operator' && participant.identity.startsWith('guest')) {
-                console.log('[VideoCall] Guest left, operator will disconnect from room');
-                endCallForBoth('guest_left');
-                return;
-            }
-
-            // ...optional: fallback for last participant...
-            setTimeout(() => {
-                const participantsLeft = room ? room.participants.size : 0;
-                console.log('[VideoCall] Participants left in Twilio room (after delay):', participantsLeft);
-                if (participantsLeft === 0) {
-                    console.log('📞 [VideoCall] Last participant left, ending call');
-                    endCallForBoth('other_participant_left');
-                }
-            }, 500);
+            // Immediately end call when any participant leaves
+            console.log('[TwilioVideoEvents] Participant left, ending call for both');
+            endCallForBoth('participant_left');
         };
 
         const handleRoomDisconnected = () => {
+            console.log('[TwilioVideoEvents] Room disconnected');
             setRoom(null);
             cleanup();
         };
@@ -90,3 +78,4 @@ export function useTwilioRoomEvents({
         };
     }, [room, setRoom, participantManager, mediaManager, cleanup, endCallForBoth, userType, endGuestFromOperator, endOperatorFromGuest]);
 }
+       

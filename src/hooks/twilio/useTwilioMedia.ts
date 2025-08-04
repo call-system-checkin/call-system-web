@@ -74,48 +74,120 @@ const detachTrack = (track: Track) => {
 };
 
 
-    const toggleMute = () => {
+    const toggleVideo = async () => {
         if (room?.localParticipant) {
-            console.log('🎤 [VideoCall] Toggling mute. Current state:', isMuted);
-            
-            room.localParticipant.audioTracks.forEach(publication => {
-                if (publication.track) {
-                    if (!isMuted) {
+            if (isVideoOn) {
+                // Turn video OFF - disable and stop the track
+                room.localParticipant.videoTracks.forEach(publication => {
+                    if (publication.track) {
                         publication.track.disable();
-                        console.log('🔇 [VideoCall] Audio muted');
-                    } else {
-                        publication.track.enable();
-                        console.log('🔊 [VideoCall] Audio unmuted');
-                        
-                        if (publication.track.mediaStreamTrack) {
-                            publication.track.mediaStreamTrack.enabled = true;
-                        }
+                        publication.track.stop(); // Stop the camera
+                        console.log('📹 [VideoCall] Video disabled and camera stopped');
                     }
+                });
+                
+                // Clear video displays
+                if (localVideoRef.current) localVideoRef.current.innerHTML = '';
+                if (localVideoPipRef.current) localVideoPipRef.current.innerHTML = '';
+                
+                setIsVideoOn(false);
+            } else {
+                // Turn video ON - need to get new video track
+                try {
+                    console.log('📹 [VideoCall] Getting new video track...');
+                    
+                    // Import video track creation function
+                    const { createLocalVideoTrack } = await import('twilio-video');
+                    
+                    // Create new video track
+                    const videoTrack = await createLocalVideoTrack({
+                        width: 640,
+                        height: 480,
+                        frameRate: 24
+                    });
+                    
+                    // Publish the new video track
+                    const publication = await room.localParticipant.publishTrack(videoTrack);
+                    
+                    // Attach to video containers (ensure it's a video publication)
+                    if (publication.track && publication.track.kind === 'video') {
+                        attachLocalVideo(publication as LocalVideoTrackPublication);
+                    }
+                    
+                    // Update local tracks
+                    setLocalTracks(prev => [...prev.filter(t => t.kind !== 'video'), videoTrack]);
+                    
+                    setIsVideoOn(true);
+                    console.log('📹 [VideoCall] Video enabled with new track');
+                    
+                } catch (error) {
+                    console.error('❌ [VideoCall] Failed to create new video track:', error);
+                    // Don't change the state if we failed to get video
                 }
-            });
-            setIsMuted(!isMuted);
+            }
         }
     };
 
-    const toggleVideo = () => {
+    const toggleMute = async () => {
         if (room?.localParticipant) {
-            room.localParticipant.videoTracks.forEach(publication => {
-                if (publication.track) {
-                    if (isVideoOn) {
+            console.log('🎤 [VideoCall] Toggling mute. Current state:', isMuted);
+            
+            if (!isMuted) {
+                // Mute audio
+                room.localParticipant.audioTracks.forEach(publication => {
+                    if (publication.track) {
                         publication.track.disable();
-                        console.log('📹 [VideoCall] Video disabled');
-                        
-                        if (localVideoRef.current) localVideoRef.current.innerHTML = '';
-                        if (localVideoPipRef.current) localVideoPipRef.current.innerHTML = '';
-                    } else {
+                        if (publication.track.mediaStreamTrack) {
+                            publication.track.mediaStreamTrack.enabled = false;
+                        }
+                        console.log('🔇 [VideoCall] Audio muted');
+                    }
+                });
+                setIsMuted(true);
+            } else {
+                // Unmute audio - check if we need to create new track
+                let hasWorkingAudio = false;
+                
+                room.localParticipant.audioTracks.forEach(publication => {
+                    if (publication.track && publication.track.mediaStreamTrack.readyState === 'live') {
                         publication.track.enable();
-                        console.log('📹 [VideoCall] Video enabled');
-                        attachLocalVideo(publication);
+                        if (publication.track.mediaStreamTrack) {
+                            publication.track.mediaStreamTrack.enabled = true;
+                        }
+                        hasWorkingAudio = true;
+                        console.log('🔊 [VideoCall] Audio unmuted');
+                    }
+                });
+                
+                // If no working audio track, create a new one
+                if (!hasWorkingAudio) {
+                    try {
+                        console.log('🎤 [VideoCall] Creating new audio track...');
+                        const { createLocalAudioTrack } = await import('twilio-video');
+                        const audioTrack = await createLocalAudioTrack();
+                        await room.localParticipant.publishTrack(audioTrack);
+                        setLocalTracks(prev => [...prev.filter(t => t.kind !== 'audio'), audioTrack]);
+                        console.log('🔊 [VideoCall] Audio enabled with new track');
+                    } catch (error) {
+                        console.error('❌ [VideoCall] Failed to create new audio track:', error);
                     }
                 }
-            });
-            setIsVideoOn(!isVideoOn);
+                
+                setIsMuted(false);
+            }
         }
+    };
+
+    // Add method to properly stop all tracks
+    const stopAllTracks = () => {
+        console.log('🛑 [VideoCall] Stopping all local tracks');
+        localTracks.forEach(track => {
+            // Only stop audio/video tracks, not data tracks
+            if (track.kind === 'audio' || track.kind === 'video') {
+                (track as { stop: () => void }).stop();
+            }
+        });
+        setLocalTracks([]);
     };
 
     const checkAudioLevels = () => {
@@ -146,6 +218,7 @@ const detachTrack = (track: Track) => {
         detachTrack,
         toggleMute,
         toggleVideo,
-        checkAudioLevels
+        checkAudioLevels,
+        stopAllTracks
     };
 };
