@@ -82,15 +82,25 @@ interface CallHistoryItem {
   guestFcmToken?: string
 }
 
+interface CallBackGuestInfo {
+  callId: string; // Add callId as required field
+  guestId: string;
+  fcmToken: string;
+  deviceType?: string;
+}
+
 export default function CallsDashboard() {
   const [calls] = useState<ActiveCall[]>([])
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null)
   const [guestInfo, setGuestInfo] = useState<GuestInfo | null>(null);
   const [callHistory, setCallHistory] = useState<CallHistoryItem[]>([]);
-  const [callBackGuestInfo, setCallBackGuestInfo] = useState<{
-    callId: any; guestId: string, fcmToken: string, deviceType?: string 
-} | null>(null);
-  const [] = useState(10)
+  const [callBackGuestInfo, setCallBackGuestInfo] = useState<CallBackGuestInfo | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false); // Add loading state
+  const [hasMoreHistory, setHasMoreHistory] = useState(true); // Add state to track if more data available
+  const [hasPreviousHistory, setHasPreviousHistory] = useState(false); // Add this
+  const [currentPage, setCurrentPage] = useState(1); // Add this
+  const [historySkip, setHistorySkip] = useState(0); // Track current skip count
+  const historyTake = 10; // Keep take size constant
   const [] = useState('')
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -253,40 +263,72 @@ export default function CallsDashboard() {
 
   // Fetch call history only once on mount
   useEffect(() => {
-    const fetchHistory = () => {
-      axiosInstance
-        .get('/rooms/history?take=10&skip=0')
-        .then(res => {
-          console.log('[CallHistory] Response type:', typeof res.data, res.data);
-          // If response is a string, it's not JSON
-          if (typeof res.data === 'string') {
-            console.error('API returned string, not JSON. Check backend and ngrok setup.');
-            setCallHistory([]);
-            return;
-          }
-          const data = res.data as { success: boolean; history: CallHistoryItem[] };
-          if (data.success && Array.isArray(data.history)) {
-            setCallHistory(data.history);
-          } else {
-            setCallHistory([]);
-          }
-        })
-        .catch((err) => {
-          console.error('Failed to fetch call history:', err);
-          setCallHistory([]);
-        });
-    };
-    fetchHistory();
+    fetchHistory(0, historyTake, true, 1); // true means initial load, 1 is page number
   }, []); // <-- run only once on mount
+
+  const fetchHistory = async (skip: number, take: number, isInitialLoad: boolean = false, page: number = 1) => {
+    setHistoryLoading(true);
+    try {
+      const response = await axiosInstance.get(`/rooms/history?take=${take}&skip=${skip}`);
+      console.log('[CallHistory] Response type:', typeof response.data, response.data);
+      
+      // If response is a string, it's not JSON
+      if (typeof response.data === 'string') {
+        console.error('API returned string, not JSON. Check backend and ngrok setup.');
+        if (isInitialLoad) setCallHistory([]);
+        return;
+      }
+      
+      const data = response.data as { success: boolean; history: CallHistoryItem[] };
+      if (data.success && Array.isArray(data.history)) {
+        if (isInitialLoad) {
+          // Initial load - replace all data
+          setCallHistory(data.history);
+        } else {
+          // Load more - replace all data with new page
+          setCallHistory(data.history);
+        }
+        
+        // Update pagination states
+        setHasMoreHistory(data.history.length === take);
+        setHasPreviousHistory(page > 1);
+        setCurrentPage(page);
+        setHistorySkip(skip);
+      } else {
+        if (isInitialLoad) setCallHistory([]);
+      }
+    } catch (err) {
+      console.error('Failed to fetch call history:', err);
+      if (isInitialLoad) setCallHistory([]);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const handleLoadMoreHistory = () => {
+    if (!historyLoading && hasMoreHistory) {
+      const nextPage = currentPage + 1;
+      const nextSkip = (nextPage - 1) * historyTake;
+      fetchHistory(nextSkip, historyTake, false, nextPage);
+    }
+  };
+
+  const handleLoadPreviousHistory = () => {
+    if (!historyLoading && hasPreviousHistory) {
+      const prevPage = currentPage - 1;
+      const prevSkip = Math.max(0, (prevPage - 1) * historyTake);
+      fetchHistory(prevSkip, historyTake, false, prevPage);
+    }
+  };
 
   const handleCallBackFromHistory = (item: CallHistoryItem) => {
     if (item.guestFcmToken) {
       setCallBackGuestInfo({
-        guestId: item.guestId, // This will be treated as deviceId
+        callId: item.callId, // Include callId
+        guestId: item.guestId,
         fcmToken: item.guestFcmToken,
         deviceType: item.guestDeviceType,
-        callId: item.callId,
-      } as any);
+      });
     } else {
       setCallBackGuestInfo(null);
       alert('No guest FCM token found for this call.');
@@ -359,35 +401,7 @@ export default function CallsDashboard() {
 
   return (
     <div className="p-6 space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Call Dashboard</h1>
-      {/* Optional: Add manual refresh button */}
-      {/* <button
-        className="mb-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-        onClick={() => {
-          axiosInstance
-            .get('/rooms/history?take=10&skip=0')
-            .then(res => {
-              const data = res.data as { success: boolean; history: CallHistoryItem[] };
-              if (data.success && Array.isArray(data.history)) {
-                setCallHistory(data.history);
-              } else {
-                setCallHistory([]);
-              }
-            })
-            .catch((err) => {
-              console.error('Failed to fetch call history:', err);
-              setCallHistory([]);
-            });
-        }}
-      >
-        Refresh Call History
-      </button> */}
-      {/* <DashboardControls
-          displayCount={displayCount}
-          setDisplayCount={setDisplayCount}
-          searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
-        /> */}
+      <h1 className="text-2xl font-bold text-gray-900">In Comming Call</h1>
 
       {/* <CallList
         calls={calls}
@@ -454,6 +468,13 @@ export default function CallsDashboard() {
         callBackGuestInfo={callBackGuestInfo}
         handleCallBackFromHistory={handleCallBackFromHistory}
         handleCallBack={handleCallBack}
+        setCallBackGuestInfo={setCallBackGuestInfo}
+        historyLoading={historyLoading}
+        hasMoreHistory={hasMoreHistory}
+        hasPreviousHistory={hasPreviousHistory}
+        currentPage={currentPage}
+        onLoadMore={handleLoadMoreHistory}
+        onLoadPrevious={handleLoadPreviousHistory}
       />
     </div>
   )
