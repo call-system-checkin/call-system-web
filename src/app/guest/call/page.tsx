@@ -107,7 +107,7 @@ function GuestCallContent() {
 
     const endCall = () => {
         console.log('📞 [GuestCall] Guest ending call');
-        endCallForBoth('user_ended_call'); // Use consistent reason
+        endCallForBoth('guest_ended_call');
     };
 
     const retryConnection = () => {
@@ -211,5 +211,5 @@ export default function GuestCallPage() {
         </Suspense>
     );
 }
-        
+
 

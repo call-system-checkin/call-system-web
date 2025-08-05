@@ -1,13 +1,77 @@
 'use client'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import CallsDashboard from "@/components/calldashboard/calls-dashboard"
+import NavigationOperator from "@/components/common/navigationOperator"
 import { onMessage } from "firebase/messaging"
 import { messaging } from "@/libs/firebase"
-import CallHistory from '@/components/calldashboard/call-history'
-import callHistory from '@/components/calldashboard/call-history'
 
 export default function HomePage() {
+    const router = useRouter()
+    const [isAuthenticated, setIsAuthenticated] = useState(false)
+    const [isLoading, setIsLoading] = useState(true)
+
     useEffect(() => {
+        const checkAuth = () => {
+            console.log('🔐 [HomePage] Checking authentication...')
+            
+            // Check both localStorage and cookies for tokens
+            const accessToken = localStorage.getItem('access_token') || 
+                               (typeof document !== 'undefined' && document.cookie
+                                 .split('; ')
+                                 .find(row => row.startsWith('access_token='))
+                                 ?.split('=')[1])
+            
+            const user = localStorage.getItem('user')
+            
+            console.log('🔐 [HomePage] Auth check results:', {
+                hasAccessToken: !!accessToken,
+                hasUser: !!user,
+                tokenPreview: accessToken ? accessToken.substring(0, 20) + '...' : 'None'
+            })
+            
+            if (!accessToken || !user) {
+                console.log('❌ [HomePage] No valid authentication found, redirecting to login')
+                setIsAuthenticated(false)
+                setIsLoading(false)
+                router.push('/login')
+                return
+            }
+            
+            try {
+                // Validate user data
+                const userData = JSON.parse(user)
+                if (!userData.id && !userData.email) {
+                    console.log('❌ [HomePage] Invalid user data, redirecting to login')
+                    localStorage.clear()
+                    router.push('/login')
+                    return
+                }
+                
+                console.log('✅ [HomePage] Authentication validated for user:', userData.email || userData.id)
+                setIsAuthenticated(true)
+            } catch (error) {
+                console.log('❌ [HomePage] Invalid user data format, redirecting to login')
+                localStorage.clear()
+                router.push('/login')
+                return
+            }
+            
+            setIsLoading(false)
+        }
+
+        checkAuth()
+        
+        // Set up periodic auth checking (every 30 seconds)
+        const interval = setInterval(checkAuth, 30000)
+        
+        return () => clearInterval(interval)
+    }, [router])
+
+    useEffect(() => {
+        // Only set up FCM if authenticated
+        if (!isAuthenticated) return
+
         console.log('[HomePage] Component mounted, setting up FCM listener...')
         
         // Initialize FCM and listen for foreground messages
@@ -83,11 +147,39 @@ export default function HomePage() {
                 }
             })
         }
-    }, [])
+    }, [isAuthenticated])
 
-    return(
-        <>
-        <CallsDashboard/>
-      </>
+    // Show loading state while checking authentication
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+                    <p className="text-gray-600">Checking authentication...</p>
+                </div>
+            </div>
+        )
+    }
+
+    // Don't render dashboard if not authenticated (will redirect)
+    if (!isAuthenticated) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="text-center">
+                    <p className="text-gray-600">Redirecting to login...</p>
+                </div>
+            </div>
+        )
+    }
+
+    return (
+        <div className="h-full w-full bg-gray-50">
+            <NavigationOperator />
+            <main>
+                <div className=" w-full">
+                    <CallsDashboard />
+                </div>
+            </main>
+        </div>
     )
 }
