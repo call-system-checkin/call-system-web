@@ -52,10 +52,16 @@ export function useTwilioRoomEvents({
         const handleParticipantDisconnected = (participant: RemoteParticipant) => {
             participantManager.removeParticipant(participant.sid);
             console.log('[TwilioVideoEvents] Participant disconnected:', participant.identity);
+            console.log('[TwilioVideoEvents] User type:', userType);
+            console.log('[TwilioVideoEvents] Local participant:', room?.localParticipant.identity);
 
-            // Immediately end call when any participant leaves
-            console.log('[TwilioVideoEvents] Participant left, ending call for both');
-            endCallForBoth('participant_left');
+            // End call when ANY participant leaves - works for both directions
+            console.log('[TwilioVideoEvents] Any participant left, ending call for both');
+            
+            // Add a small delay to ensure proper cleanup
+            setTimeout(() => {
+                endCallForBoth('participant_left');
+            }, 500);
         };
 
         const handleRoomDisconnected = () => {
@@ -78,4 +84,3 @@ export function useTwilioRoomEvents({
         };
     }, [room, setRoom, participantManager, mediaManager, cleanup, endCallForBoth, userType, endGuestFromOperator, endOperatorFromGuest]);
 }
-       

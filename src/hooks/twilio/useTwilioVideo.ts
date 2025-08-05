@@ -36,43 +36,31 @@ export const useTwilioVideo = ({ callId, roomData, userType = 'operator' }: UseT
         participantManager.clearParticipants();
     }, [room, mediaManager, participantManager]);
 
-    const endCallForBoth = useCallback(async (reason: string) => {
-        console.log(`[TwilioVideo] endCallForBoth called. Reason: ${reason}`);
-        if (hasEndedRef.current) {
-            console.log('[TwilioVideo] endCallForBoth: already ended, skipping.');
-            return;
-        }
-        hasEndedRef.current = true;
-
-        // Record call end FIRST before cleanup
+    const endCallForBoth = async (reason: string) => {
+        console.log('🔚 [VideoCall] Ending call for both participants, reason:', reason);
+        
+        // Record call end if we have a callId
         if (callId) {
             try {
-                console.log(`[TwilioVideo] Recording call end for callId: ${callId}`);
                 await axiosInstance.post('/rooms/record-end', { callId });
-                console.log('📝 [TwilioVideo] Call end recorded successfully');
-            } catch (recordError) {
-                console.warn('⚠️ [TwilioVideo] Failed to record call end:', recordError);
+                console.log('✅ [VideoCall] Call end recorded successfully');
+            } catch (error) {
+                console.error('❌ [VideoCall] Failed to record call end:', error);
             }
         }
 
-        if (callId) {
-            console.log(`[TwilioVideo] Setting localStorage twilio-room-expired-${callId}`);
-            localStorage.setItem(`twilio-room-expired-${callId}`, Date.now().toString());
-        }
-
-        if (room?.state === 'connected') {
-            console.log('[TwilioVideo] Room is connected, disconnecting...');
-            room.disconnect();
-        }
+        // Clean up Twilio connection
         cleanup();
-
-        // Always redirect after ending call properly
-        const redirectPath = userType === 'guest' ? '/' : '/home';
-        console.log(`[TwilioVideo] Redirecting ${userType} to ${redirectPath}`);
-        setTimeout(() => {
-            window.location.replace(redirectPath);
-        }, 500);
-    }, [room, userType, cleanup, callId]);
+        
+        // Redirect based on user type
+        if (userType === 'guest') {
+            console.log('🏠 [VideoCall] Redirecting guest to landing page');
+            window.location.href = '/';
+        } else {
+            console.log('🏠 [VideoCall] Redirecting operator to dashboard');
+            window.location.href = '/home';
+        }
+    };
 
     // Simplified localStorage sync - remove automatic check on mount
     useEffect(() => {
@@ -188,3 +176,4 @@ export const useTwilioVideo = ({ callId, roomData, userType = 'operator' }: UseT
         checkAudioLevels: mediaManager.checkAudioLevels
     };
 };
+       
