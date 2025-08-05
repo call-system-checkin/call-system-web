@@ -229,11 +229,16 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
             newMap.delete(participant.sid)
             return newMap
         })
-        // Add this: if the remote participant is the guest, end the call for operator
-        if (participant.identity && participant.identity.startsWith('guest')) {
-            console.log('[VideoCall] Guest left, operator will end call');
+        
+        // End call when ANY participant leaves (works for both guest and operator)
+        console.log('[VideoCall] Participant left, ending call for remaining participant');
+        console.log('[VideoCall] Disconnected participant identity:', participant.identity);
+        console.log('[VideoCall] Local participant identity:', room?.localParticipant.identity);
+        
+        // End the call regardless of who left
+        setTimeout(() => {
             endCall();
-        }
+        }, 1000); // Small delay to ensure proper cleanup
     }
 
     const handleRoomDisconnected = () => {

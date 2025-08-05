@@ -45,32 +45,113 @@ export default function LandingPage() {
     // Request FCM token and register device
     const registerGuestDevice = async () => {
       try {
-        const fcmToken = await fcm.getFCMToken()
+        let fcmToken = ''
+        let registrationSuccessful = false
+        
+        // Check if we have cached device info
+        const cachedGuestDevice = localStorage.getItem('guestDevice');
+        
+        if (cachedGuestDevice) {
+          try {
+            const parsed = JSON.parse(cachedGuestDevice);
+            const lastUpdated = new Date(parsed.lastUpdated || 0);
+            const hoursSinceUpdate = (Date.now() - lastUpdated.getTime()) / (1000 * 60 * 60);
+            
+            console.log(`[LandingPage] Found cached device info (${hoursSinceUpdate.toFixed(1)} hours old)`);
+            
+            // If device was registered recently (within 1 hour) and has valid FCM token, skip re-registration
+            if (hoursSinceUpdate < 1 && parsed.fcmToken && parsed.fcmToken !== 'no-fcm-token' && parsed.guestId === storedGuestId) {
+              console.log('[LandingPage] ✅ Using recent device registration, skipping re-registration');
+              setDeviceRegistered(true);
+              return;
+            }
+          } catch (e) {
+            console.warn('[LandingPage] Failed to parse cached device data');
+          }
+        }
+        
+        // Get FCM token - REQUIRED for registration
+        try {
+          console.log('[LandingPage] Getting FCM token...');
+          fcmToken = await fcm.getFCMToken() || '';
+          registrationSuccessful = !!fcmToken;
+          console.log(`[LandingPage] FCM token result: ${fcmToken ? 'obtained' : 'failed'}`);
+          
+          if (!fcmToken) {
+            console.error('[LandingPage] ❌ FCM token is required but not available');
+            // Show user-friendly error message
+            setDeviceRegistered(false);
+            return;
+          }
+          
+        } catch (fcmError) {
+          console.error('[LandingPage] ❌ FCM token generation failed:', fcmError);
+          setDeviceRegistered(false);
+          return;
+        }
+        
         const deviceType = detectDeviceType()
         
-        if (fcmToken && storedGuestId) {
-          await axiosInstance.post('/device/register', {
+        if (storedGuestId && fcmToken) {
+          console.log('[LandingPage] 📡 Registering device with backend:', {
             deviceId: storedGuestId,
-            guestId: storedGuestId,
             deviceType,
-            fcmToken,
-          }, {
-            headers: {
-              'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key',  
-            }
-          })
+            hasFcmToken: !!fcmToken,
+            fcmTokenPreview: fcmToken.substring(0, 30) + '...'
+          });
           
-          localStorage.setItem('guestDevice', JSON.stringify({ 
-            guestId: storedGuestId, 
-            deviceType, 
-            fcmToken 
-          }))
-          
-          setDeviceRegistered(true)
-          console.log('[LandingPage] Device registered successfully:', storedGuestId)
+          try {
+            // Register device - will fail if FCM token is invalid
+            const response = await axiosInstance.post('/device/register', {
+              deviceId: storedGuestId,
+              guestId: storedGuestId,
+              deviceType,
+              fcmToken: fcmToken,
+            }, {
+              headers: {
+                'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key',  
+              }
+            })
+            
+            // Update localStorage with fresh data
+            localStorage.setItem('guestDevice', JSON.stringify({ 
+              guestId: storedGuestId, 
+              deviceType, 
+              fcmToken: fcmToken,
+              registrationSuccessful: true,
+              lastUpdated: new Date().toISOString(),
+              backendResponse: response.data
+            }))
+            
+            setDeviceRegistered(true)
+            console.log('[LandingPage] ✅ Device registration completed:', {
+              deviceId: storedGuestId,
+              fcmEnabled: true,
+              deviceType,
+              fcmTokenPreview: fcmToken.substring(0, 20) + '...',
+              backendResponse: response.data
+            })
+            
+          } catch (registrationError) {
+            console.error('[LandingPage] ❌ Device registration failed:', registrationError);
+            setDeviceRegistered(false);
+            
+            // Store the error for user feedback
+            localStorage.setItem('registrationError', JSON.stringify({
+              error: typeof registrationError === 'object' && registrationError !== null && 'message' in registrationError
+                ? (registrationError as { message?: string }).message || 'Registration failed'
+                : 'Registration failed',
+              timestamp: new Date().toISOString(),
+              reason: 'FCM_TOKEN_REQUIRED'
+            }));
+          }
+        } else {
+          console.error('[LandingPage] ❌ Missing required data for registration');
+          setDeviceRegistered(false);
         }
       } catch (err) {
-        console.warn('[LandingPage] Failed to register guest device:', err)
+        console.error('[LandingPage] Failed to register guest device:', err)
+        setDeviceRegistered(false);
       }
     }
 
@@ -378,34 +459,46 @@ export default function LandingPage() {
               className="w-1/2 h-1/2 "
             />
             <div className="flex items-center justify-center space-x-2 mb-4">
-              <div className={`w-3 h-3 rounded-full ${deviceRegistered ? 'bg-green-500' : 'bg-yellow-500'}`}></div>
+              <div className={`w-3 h-3 rounded-full ${deviceRegistered ? 'bg-green-500' : 'bg-red-500'}`}></div>
               <span className="text-sm text-gray-600">
-                {deviceRegistered ? 'Device registered' : 'Registering device...'}
+                {deviceRegistered ? 'Device registered' : 'Registration required'}
               </span>
             </div>
 
-            {/* {guestId && (
-              <div className="bg-gray-50 rounded-lg p-3 mb-4">
-                <p className="text-xs text-gray-500 mb-1">Device ID</p>
-                <p className="text-sm font-mono text-gray-700">{guestId}</p>
+            {/* Show notification requirement if not registered */}
+            {!deviceRegistered && (
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                <div className="flex items-center">
+                  <svg className="w-5 h-5 text-yellow-600 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                  </svg>
+                  <div className="text-sm">
+                    <p className="font-medium text-yellow-800">Notifications Required</p>
+                    <p className="text-yellow-700">Please enable notifications to receive call-backs from operators.</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="mt-2 px-3 py-1 bg-yellow-600 text-white rounded text-sm hover:bg-yellow-700 transition-colors"
+                >
+                  Retry Registration
+                </button>
               </div>
-            )} */}
-
-            {/* <p className="text-xs text-gray-500">
-              📱 Waiting for incoming calls • 🔔 Notifications enabled
-            </p> */}
+            )}
           </div>
           
           <div className="flex flex-col space-y-3">
             <button
               onClick={handleStartNewCall}
-              className="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
+              disabled={!deviceRegistered}
+              className={`px-6 py-3 rounded-lg font-medium transition-colors ${
+                deviceRegistered 
+                  ? 'bg-indigo-600 text-white hover:bg-indigo-700' 
+                  : 'bg-gray-400 text-gray-600 cursor-not-allowed'
+              }`}
             >
-              Start New Call
+              {deviceRegistered ? 'Start New Call' : 'Registration Required'}
             </button>
-            {/* <a href="/login" className="px-6 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 text-sm">
-              Operator Login
-            </a> */}
           </div>
         </div>
       </div>
