@@ -1,22 +1,31 @@
 /**
  * Set a cookie with a specified name, value, and expiration in days.
  */
-export function setCookie(name: string, value: string, days = 7): void {
-  const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toUTCString();
-  document.cookie = `${name}=${value}; expires=${expires}; path=/`;
+export function setCookie(name: string, value: string, days = 1) {
+  const expires = new Date();
+  expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+  document.cookie = `${name}=${value}; expires=${expires.toUTCString()}; path=/`;
 }
 
 /**
  * Get the value of a cookie by its name.
  */
 export function getCookie(name: string): string | null {
-  const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
-  return match ? match[2] : null;
+  if (typeof document === 'undefined') return null;
+  
+  const nameEQ = name + "=";
+  const ca = document.cookie.split(';');
+  for (let i = 0; i < ca.length; i++) {
+    let c = ca[i];
+    while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+    if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+  }
+  return null;
 }
 
 /**
  * Erase a cookie by its name.
  */
-export function eraseCookie(name: string): void {
-  document.cookie = `${name}=; Max-Age=-99999999; path=/`;
+export function eraseCookie(name: string) {
+  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
 }

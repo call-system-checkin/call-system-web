@@ -15,8 +15,9 @@ const axiosInstance = axios.create({
 // Request interceptor - attach access token & language headers
 axiosInstance.interceptors.request.use(
   (config) => {
-    const access_token = getCookie("access_token");
-    const language = getCookie("language") || "en";
+    // Try localStorage first (for operator login), then fallback to cookies
+    const access_token = localStorage.getItem('access_token') || getCookie("access_token");
+    const language = localStorage.getItem('language') || getCookie("language") || "en";
 
     if (!config.headers) {
       config.headers = {};
@@ -50,9 +51,14 @@ axiosInstance.interceptors.response.use(
     ) {
       originalRequest._retry = true;
 
-      const refresh_token = getCookie("refresh_token");
+      // Try localStorage first, then cookies
+      const refresh_token = localStorage.getItem('refresh_token') || getCookie("refresh_token");
 
       if (!refresh_token) {
+        // Clear both localStorage and cookies
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('user');
         eraseCookie("access_token");
         eraseCookie("refresh_token");
         window.location.href = "/login";
@@ -61,15 +67,21 @@ axiosInstance.interceptors.response.use(
 
       try {
         const response = await axiosInstance.post("/auth/refresh-token", {
-          token: refresh_token, // Updated to send token in the body
+          token: refresh_token,
         });
         const data = response.data as { access_token: string };
 
+        // Store in both localStorage and cookies for consistency
+        localStorage.setItem('access_token', data.access_token);
         setCookie("access_token", data.access_token);
         axiosInstance.defaults.headers.common["Authorization"] = `Bearer ${data.access_token}`;
 
         return axiosInstance(originalRequest);
       } catch (refreshError) {
+        // Clear both localStorage and cookies
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('user');
         eraseCookie("access_token");
         eraseCookie("refresh_token");
         window.location.href = "/login";
@@ -86,22 +98,22 @@ export default axiosInstance;
 type AuthData = Record<string, unknown>;
 type NotificationData = Record<string, unknown>;
 
-export const apiClient = {
-  // Auth endpoints
-  auth: {
-    registerOperator: (data: AuthData) => axiosInstance.post('/auth/register/operator', data),
-    loginOperator: (data: AuthData) => axiosInstance.post('/auth/login/operator', data),
-    registerGuest: (data: AuthData) => axiosInstance.post('/auth/register/guest', data),
-    loginGuest: (data: AuthData) => axiosInstance.post('/auth/login/guest', data),
-    refreshToken: (data: AuthData) => axiosInstance.post('/auth/refresh', data),
-    updateFcmToken: (data: AuthData) => axiosInstance.post('/auth/fcm-token', data),
-  },
+// export const apiClient = {
+//   // Auth endpoints
+//   auth: {
+//     registerOperator: (data: AuthData) => axiosInstance.post('/auth/register/operator', data),
+//     loginOperator: (data: AuthData) => axiosInstance.post('/auth/login/operator', data),
+//     registerGuest: (data: AuthData) => axiosInstance.post('/auth/register/guest', data),
+//     loginGuest: (data: AuthData) => axiosInstance.post('/auth/login/guest', data),
+//     refreshToken: (data: AuthData) => axiosInstance.post('/auth/refresh', data),
+//     updateFcmToken: (data: AuthData) => axiosInstance.post('/auth/fcm-token', data),
+//   },
   
-  // Notification endpoints
-  notifications: {
-    test: (data: NotificationData) => axiosInstance.post('/notifications/test', data),
-    send: (data: NotificationData) => axiosInstance.post('/notifications/send', data),
-  },
+//   // Notification endpoints
+//   notifications: {
+//     test: (data: NotificationData) => axiosInstance.post('/notifications/test', data),
+//     send: (data: NotificationData) => axiosInstance.post('/notifications/send', data),
+//   },
   
 
-}
+// }
