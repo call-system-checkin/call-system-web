@@ -55,6 +55,11 @@ export default function NavigationOperator() {
                                 </a>
                             </li>
                             <li>
+                                <a href="/home/devices" className="block px-4 py-2 hover:bg-green-500 hover:text-white text-gray-800">
+                                    Registered Devices
+                                </a>
+                            </li>
+                            <li>
                                 <button 
                                     onClick={handleLogout}
                                     className="block w-full text-left px-4 py-2 hover:bg-red-600 hover:text-white text-red-600"
