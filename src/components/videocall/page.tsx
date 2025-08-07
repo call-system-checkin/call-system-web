@@ -28,6 +28,7 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
     const localVideoRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>
     const remoteVideoRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>
     const callRecordedRef = useRef(false);
+    const deviceIdRef = useRef<string>(''); // Add this ref
 
     useEffect(() => {
         if (callId && roomData) {
@@ -50,43 +51,101 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
             room.participants.size > 0 &&
             !callRecordedRef.current
         ) {
-            let guestId = '';
             let operatorId = '';
             let guestDeviceType = '';
-            room.participants.forEach(p => {
-                if (p.identity.startsWith('guest')) guestId = p.identity;
-                if (p.identity.startsWith('operator')) operatorId = p.identity;
-            });
-            if (room.localParticipant.identity.startsWith('guest')) guestId = room.localParticipant.identity;
-            if (room.localParticipant.identity.startsWith('operator')) operatorId = room.localParticipant.identity;
-
-            // Try to get guest device type from localStorage if available
-            if (guestId) {
-                const guestData = localStorage.getItem('guest_data');
-                if (guestData) {
-                    try {
-                        const parsed = JSON.parse(guestData);
-                        guestDeviceType = parsed.deviceType || '';
-                    } catch {}
+            let deviceId = '';
+            
+            // Debug: Check all localStorage keys
+            console.log('[VideoCall] All localStorage keys:', Object.keys(localStorage));
+            console.log('[VideoCall] guestDevice:', localStorage.getItem('guestDevice'));
+            console.log('[VideoCall] guest_data:', localStorage.getItem('guest_data'));
+            
+            // Try multiple possible localStorage keys
+            const guestData = localStorage.getItem('guest_data') || localStorage.getItem('guestDevice');
+            if (guestData) {
+                try {
+                    const parsed = JSON.parse(guestData);
+                    console.log('[VideoCall] Parsed guest data:', parsed);
+                    deviceId = parsed.deviceId || parsed.guestId || '';
+                    guestDeviceType = parsed.deviceType || '';
+                } catch (e) {
+                    console.error('[VideoCall] Error parsing guest data:', e);
                 }
             }
 
+            // Find operatorId from Twilio identities
+            room.participants.forEach(p => {
+                if (p.identity.startsWith('operator')) operatorId = p.identity;
+            });
+            if (room.localParticipant.identity.startsWith('operator')) operatorId = room.localParticipant.identity;
+
+            console.log('[VideoCall] Record start data:', {
+                callId,
+                deviceId,
+                operatorId,
+                guestDeviceType,
+                hasDeviceId: !!deviceId
+            });
+
+            if (!deviceId) {
+                console.warn('[VideoCall] No deviceId found in localStorage. Not recording call start.');
+                return;
+            }
+
+            // Store deviceId in ref for later use - THIS IS CRITICAL
+            deviceIdRef.current = deviceId;
+            console.log('[VideoCall] Stored deviceId in ref:', deviceIdRef.current);
+
             axiosInstance.post('/rooms/record-start', {
                 callId,
-                guestId,
+                deviceId,
                 operatorId,
                 guestDeviceType,
             }).then(() => {
+                console.log('[VideoCall] Call start recorded successfully');
                 callRecordedRef.current = true;
+            }).catch(error => {
+                console.error('[VideoCall] Failed to record call start:', error);
             });
         }
     }, [callId, room]);
+
+    const getDeviceIdFromStorage = () => {
+        const guestData = localStorage.getItem('guest_data') || localStorage.getItem('guestDevice');
+        if (guestData) {
+            try {
+                const parsed = JSON.parse(guestData);
+                return parsed.deviceId || parsed.guestId || '';
+            } catch (e) {
+                console.error('[VideoCall] Error parsing guest data:', e);
+                return '';
+            }
+        }
+        return '';
+    };
 
     // Record call end when room disconnects
     useEffect(() => {
         return () => {
             if (callId && callRecordedRef.current) {
-                axiosInstance.post('/rooms/record-end', { callId });
+                // Always get fresh deviceId from storage
+                let deviceId = deviceIdRef.current || getDeviceIdFromStorage();
+                
+                console.log('[VideoCall] Recording call end with deviceId:', deviceId);
+                
+                if (!deviceId) {
+                    console.error('[VideoCall] No deviceId available for recording call end');
+                    return;
+                }
+                
+                axiosInstance.post('/rooms/record-end', { 
+                    callId, 
+                    deviceId 
+                }).then(() => {
+                    console.log('[VideoCall] Call end recorded successfully');
+                }).catch(error => {
+                    console.error('[VideoCall] Failed to record call end:', error);
+                });
             }
         };
     }, [callId]);
@@ -378,9 +437,25 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
     }
 
     const endCall = () => {
-        console.log('📞 [VideoCall] Ending call')
-        cleanup()
-        window.location.href = '/home'
+        console.log('📞 [VideoCall] Ending call');
+        // Always get deviceId before cleanup
+        let deviceId = deviceIdRef.current || getDeviceIdFromStorage();
+        console.log('[VideoCall] endCall() - deviceId:', deviceId);
+
+        if (callId && deviceId) {
+            axiosInstance.post('/rooms/record-end', { callId, deviceId })
+                .then(() => {
+                    console.log('[VideoCall] Call end recorded successfully (manual end)');
+                })
+                .catch(error => {
+                    console.error('[VideoCall] Failed to record call end (manual end):', error);
+                });
+        } else {
+            console.warn('[VideoCall] endCall() - Missing callId or deviceId, not recording call end');
+        }
+
+        cleanup();
+        window.location.href = '/home';
     }
 
     const retryConnection = () => {
@@ -479,8 +554,13 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
                     </svg>
                     End Call
                 </button>
+
+
+
+
+
             </div>
-            </div>
+        </div>
     )
 }
 
