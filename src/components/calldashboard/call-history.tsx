@@ -7,6 +7,7 @@ interface GuestInfo {
 }
 
 interface CallHistoryItem {
+  _id: string;
   callId: string;
   guestId: string;
   operatorId: string;
@@ -123,7 +124,7 @@ export default function CallHistory({
             </thead>
             <tbody className="divide-y divide-gray-100">
               {callHistory.map((item, index) => (
-                <React.Fragment key={item.callId}>
+                <React.Fragment key={`history-item-${item.callId || item._id || index}`}>
                   <tr className={`${index % 2 === 0 ? 'bg-gray-50' : 'bg-white'} hover:bg-blue-50 transition-colors duration-150`}>
                     <td className="px-8 py-6">
                       <button
@@ -163,7 +164,7 @@ export default function CallHistory({
                             {item.guestDeviceType || 'Unknown Device'}
                           </div>
                           <div className="text-sm text-gray-500 font-mono">
-                            ID: {item.guestId.substring(0, 12)}...
+                            ID: {item.guestId ? (item.guestId.length > 12 ? item.guestId.substring(0, 12) + '...' : item.guestId) : 'Unknown'}
                           </div>
                         </div>
                       </div>

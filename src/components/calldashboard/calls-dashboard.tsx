@@ -72,6 +72,7 @@ interface GuestInfo {
 }
 
 interface CallHistoryItem {
+  _id: string
   callId: string
   guestId: string
   operatorId: string
