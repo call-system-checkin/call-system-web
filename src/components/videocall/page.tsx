@@ -391,27 +391,45 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
         setParticipants(new Map())
     }
 
+    // const toggleMute = () => {
+    //     if (room?.localParticipant) {
+    //         room.localParticipant.audioTracks.forEach(publication => {
+    //             if (publication.track) {
+    //                 if (!isMuted) {
+    //                     // Stop and unpublish audio track
+    //                     publication.track.stop();
+    //                     room.localParticipant.unpublishTrack(publication.track);
+    //                 } else {
+    //                     // Re-enable audio by creating a new track
+    //                     navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+    //                         const audioTrack = stream.getAudioTracks()[0];
+    //                         room.localParticipant.publishTrack(audioTrack);
+    //                     });
+    //                 }
+    //             }
+    //         });
+    //         setIsMuted(!isMuted);
+    //         console.log('🔊 [VideoCall] Audio', !isMuted ? 'muted' : 'unmuted');
+    //     }
+    // }
     const toggleMute = () => {
-        if (room?.localParticipant) {
-            room.localParticipant.audioTracks.forEach(publication => {
-                if (publication.track) {
-                    if (!isMuted) {
-                        // Stop and unpublish audio track
-                        publication.track.stop();
-                        room.localParticipant.unpublishTrack(publication.track);
-                    } else {
-                        // Re-enable audio by creating a new track
-                        navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-                            const audioTrack = stream.getAudioTracks()[0];
-                            room.localParticipant.publishTrack(audioTrack);
-                        });
-                    }
-                }
-            });
-            setIsMuted(!isMuted);
-            console.log('🔊 [VideoCall] Audio', !isMuted ? 'muted' : 'unmuted');
+    if (!room?.localParticipant) return;
+
+    // audioTracks is a Map, so iterate over values
+    room.localParticipant.audioTracks.forEach(publication => {
+        const track = publication.track;
+        if (!track) return; // skip if no track
+
+        if (!isMuted) {
+            track.disable(); // Mute (send silent audio)
+        } else {
+            track.enable(); // Unmute (resume audio)
         }
-    }
+    });
+
+    setIsMuted(!isMuted);
+    console.log('🔊 [VideoCall] Audio', !isMuted ? 'muted' : 'unmuted');
+};
 
     const toggleVideo = async () => {
         if (room?.localParticipant) {
