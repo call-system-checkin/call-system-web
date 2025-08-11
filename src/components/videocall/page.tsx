@@ -59,6 +59,7 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
             console.log('[VideoCall] All localStorage keys:', Object.keys(localStorage));
             console.log('[VideoCall] guestDevice:', localStorage.getItem('guestDevice'));
             console.log('[VideoCall] guest_data:', localStorage.getItem('guest_data'));
+            console.log('[VideoCall] guestId:', localStorage.getItem('guestId'));
             
             // Try multiple possible localStorage keys
             const guestData = localStorage.getItem('guest_data') || localStorage.getItem('guestDevice');
@@ -73,6 +74,12 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
                 }
             }
 
+            // If no deviceId from guest data, try guestId from localStorage
+            if (!deviceId) {
+                deviceId = localStorage.getItem('guestId') || '';
+                console.log('[VideoCall] Using guestId from localStorage:', deviceId);
+            }
+
             // Find operatorId from Twilio identities
             room.participants.forEach(p => {
                 if (p.identity.startsWith('operator')) operatorId = p.identity;
@@ -84,11 +91,20 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
                 deviceId,
                 operatorId,
                 guestDeviceType,
-                hasDeviceId: !!deviceId
+                hasDeviceId: !!deviceId,
+                hasOperatorId: !!operatorId,
+                roomParticipantsSize: room.participants.size,
+                localIdentity: room.localParticipant.identity
             });
 
             if (!deviceId) {
-                console.warn('[VideoCall] No deviceId found in localStorage. Not recording call start.');
+                console.error('[VideoCall] ❌ No deviceId found in localStorage. Cannot record call start.');
+                console.error('[VideoCall] Available localStorage keys:', Object.keys(localStorage));
+                return;
+            }
+
+            if (!operatorId) {
+                console.error('[VideoCall] ❌ No operatorId found. Cannot record call start.');
                 return;
             }
 
@@ -96,16 +112,36 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
             deviceIdRef.current = deviceId;
             console.log('[VideoCall] Stored deviceId in ref:', deviceIdRef.current);
 
-            axiosInstance.post('/rooms/record-start', {
+            const recordData = {
                 callId,
                 deviceId,
                 operatorId,
                 guestDeviceType,
-            }).then(() => {
-                console.log('[VideoCall] Call start recorded successfully');
-                callRecordedRef.current = true;
-            }).catch(error => {
-                console.error('[VideoCall] Failed to record call start:', error);
+            };
+
+            console.log('[VideoCall] 🚀 About to make POST request to /rooms/record-start');
+            console.log('[VideoCall] Request data:', recordData);
+            
+            axiosInstance.post('/rooms/record-start', recordData)
+                .then((response) => {
+                    console.log('[VideoCall] ✅ Call start recorded successfully - Response:', response.data);
+                    callRecordedRef.current = true;
+                })
+                .catch(error => {
+                    console.error('[VideoCall] ❌ Failed to record call start - Error:', error);
+                    console.error('[VideoCall] Error response:', error.response?.data);
+                    console.error('[VideoCall] Error status:', error.response?.status);
+                    console.error('[VideoCall] Request data was:', recordData);
+                    
+                    // Don't block the call if recording fails
+                    console.warn('[VideoCall] ⚠️ Continuing call despite recording failure');
+                });
+        } else {
+            console.log('[VideoCall] Record start conditions not met:', {
+                hasCallId: !!callId,
+                hasRoom: !!room,
+                participantsCount: room?.participants.size || 0,
+                alreadyRecorded: callRecordedRef.current
             });
         }
     }, [callId, room]);
