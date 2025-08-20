@@ -27,7 +27,8 @@ export default function LandingPage() {
   const [showGuestForm, setShowGuestForm] = useState(false)
   const [guestFormData, setGuestFormData] = useState({
     name: '',
-    language: 'en'
+    language: 'en',
+    code_confirmed: '' // add this field
   })
 
   useEffect(() => {
@@ -231,7 +232,8 @@ export default function LandingPage() {
         callId: incomingCall.callId,
         fcmToken: '', // Will be retrieved from localStorage if needed
         deviceType: detectDeviceType(),
-        isCallBack: true // Flag to indicate this is a call-back
+        isCallBack: true, // Flag to indicate this is a call-back
+        code_confirmed: '' // Add code_confirmed here
       }))
       
       // Redirect to guest call page
@@ -275,27 +277,28 @@ export default function LandingPage() {
       }
       const callId = `call-${Date.now()}`
       
-      // Define the expected response type for guest call
-      type GuestCallResponse = {
+      // Define the expected response type
+      type CreateRoomResponse = {
         success: boolean;
         room: { uniqueName: string };
         callId?: string;
         tokens: { guestToken: string };
       };
 
-      // Send guest info, FCM token, and device type to backend
-      const response = await axiosInstance.post<GuestCallResponse>('/rooms/create', {
+      // Send guest info, FCM token, device type, AND code_confirmed to backend
+      const response = await axiosInstance.post<CreateRoomResponse>('/rooms/create', {
         guestId: storedGuestId,
         guestInfo: {
           name: guestFormData.name,
           language: guestFormData.language,
           fcmToken,
           deviceType,
-        }
-      })
+        },
+        code_confirmed: guestFormData.code_confirmed // <-- Add this line
+      });
       
       if (response.data && response.data.success) {
-        const { room, callId: backendCallId, tokens } = response.data
+        const { room, callId: backendCallId, tokens } = response.data;
         localStorage.setItem('guest_data', JSON.stringify({
           name: guestFormData.name,
           language: guestFormData.language,
@@ -304,10 +307,20 @@ export default function LandingPage() {
           callId: backendCallId || callId,
           fcmToken,
           deviceType,
-        }))
-        router.push(`/guest/call?room=${room.uniqueName}&token=${tokens.guestToken}&callId=${backendCallId || callId}`)
+          code_confirmed: guestFormData.code_confirmed // ensure this is saved
+        }));
+        
+        // Always include code_confirmed in the URL, even if empty
+        const urlParams = new URLSearchParams({
+          room: room.uniqueName,
+          token: tokens.guestToken,
+          callId: backendCallId || callId,
+          code_confirmed: guestFormData.code_confirmed || ""
+        });
+        
+        router.push(`/guest/call?${urlParams.toString()}`);
       } else {
-        setError('Failed to start call. Please try again.')
+        setError('Failed to start call. Please try again.');
       }
     } catch (err) {
       setError(parseError(err))
@@ -324,7 +337,7 @@ export default function LandingPage() {
   const handleCancelCall = () => {
     setShowGuestForm(false)
     setError('')
-    setGuestFormData({ name: '', language: 'en' })
+    setGuestFormData({ name: '', language: 'en', code_confirmed: '' })
   }
 
   // Show incoming call popup if there's an incoming call
@@ -409,12 +422,25 @@ export default function LandingPage() {
                 </select>
               </div>
 
+              <div>
+                <label htmlFor="code_confirmed" className="block text-sm font-medium mb-1">
+                  Reservation Code (Optional)
+                </label>
+                <input
+                  id="code_confirmed"
+                  name="code_confirmed"
+                  type="text"
+                  value={guestFormData.code_confirmed}
+                  onChange={handleGuestInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500"
+                  placeholder="Enter reservation code (optional)"
+                />
+              </div>
               {error && (
                 <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded text-sm">
                   {error}
                 </div>
               )}
-
               <div className="flex space-x-3">
                 <button
                   type="button"
@@ -442,27 +468,7 @@ export default function LandingPage() {
           </div>
         </div>
       </div>
-    )
-  }
-
-  return (
-    <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-      <div className="min-h-screen bg-gray-100 flex flex-col justify-center items-center sm:px-6 lg:px-8">
-        <div className="max-w-md w-full text-center">
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">Do Video Call for Self-Checkin</h1>
-          <p className="text-gray-600 mb-8">Ready to call to operators</p>
-
-          <div className="bg-white rounded-lg shadow-md p-6 mb-6 flex flex-col items-center gap-4">
-            <img
-              src="/logo.png"
-              alt="Logo call Image"
-              className="w-1/2 h-1/2 "
-            />
-            <div className="flex items-center justify-center space-x-2 mb-4">
-              <div className={`w-3 h-3 rounded-full ${deviceRegistered ? 'bg-green-500' : 'bg-red-500'}`}></div>
-              <span className="text-sm text-gray-600">
-                {deviceRegistered ? 'Device registered' : 'Registration required'}
-              </span>
+    )  }  return (    <div className="w-full h-full bg-gray-100 flex items-center justify-center">      <div className="min-h-screen bg-gray-100 flex flex-col justify-center items-center sm:px-6 lg:px-8">        <div className="max-w-md w-full text-center">          <h1 className="text-3xl font-bold text-gray-900 mb-4">Do Video Call for Self-Checkin</h1>          <p className="text-gray-600 mb-8">Ready to call to operators</p>          <div className="bg-white rounded-lg shadow-md p-6 mb-6 flex flex-col items-center gap-4">            <img              src="/logo.png"              alt="Logo call Image"              className="w-1/2 h-1/2 "            />            <div className="flex items-center justify-center space-x-2 mb-4">              <div className={`w-3 h-3 rounded-full ${deviceRegistered ? 'bg-green-500' : 'bg-red-500'}`}></div>              <span className="text-sm text-gray-600">                {deviceRegistered ? 'Device registered' : 'Registration required'}              </span>
             </div>
 
             {/* Show notification requirement if not registered */}
