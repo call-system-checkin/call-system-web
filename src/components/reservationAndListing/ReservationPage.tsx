@@ -1,0 +1,46 @@
+import React, { useEffect, useState } from "react";
+import ReservationInfor from "./reservationInformation";
+import ListingInfor from "./listingInformation";
+import axiosInstance from "@/libs/axios";
+
+export default function ReservationPage() {
+    const [reservation, setReservation] = useState<any>(null);
+    const [listing, setListing] = useState<any>(null);
+
+    useEffect(() => {
+        // Use axiosInstance to fetch reservation by code_confirmed
+        axiosInstance.post("/reservation/search_reservation", {
+            headers: {
+                "X-API-KEY": "your_default_device_api_key"
+            }
+        })
+            .then(res => {
+                const data = res.data as {
+                    status: string;
+                    data: {
+                        reservation: any;
+                        listings: any[];
+                    };
+                };
+                if (data.status === "success") {
+                    setReservation(data.data.reservation);
+                    if (data.data.listings && data.data.listings.length > 0) {
+                        setListing(data.data.listings[0]);
+                    }
+                }
+            })
+            .catch(err => {
+                // Optionally handle error
+                console.error("Failed to fetch reservation:", err);
+            });
+    }, []);
+
+    if (!reservation || !listing) return <div>Loading...</div>;
+
+    return (
+        <div>
+            <ReservationInfor reservation={reservation} />
+            <ListingInfor listing={listing} passport_option={reservation.passport_option} />
+        </div>
+    );
+}
