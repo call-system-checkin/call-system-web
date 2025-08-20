@@ -42,7 +42,12 @@ export default function DevicePage() {
 
     try {
       const skip = (page - 1) * devicesPerPage
-      const response = await axiosInstance.get('/device/all', {
+      interface DevicesResponse {
+        success: boolean;
+        devices?: Device[];
+      }
+
+      const response = await axiosInstance.get<DevicesResponse>('/device/all', {
         headers: {
           'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key',
         },
@@ -52,8 +57,7 @@ export default function DevicePage() {
         }
       })
 
-      // Add a type assertion for response.data
-      const data = response.data as { success: boolean; devices?: Device[] }
+      const data: DevicesResponse = response.data
 
       if (data && data.success) {
         const fetchedDevices = data.devices || []
@@ -79,29 +83,33 @@ export default function DevicePage() {
     }
   }
 
-  // const handleDeleteDevice = async (deviceId: string) => {
-  //   if (!confirm('Are you sure you want to delete this device?')) return
+  // Implement device soft delete (remove confirm, since modal already confirms)
+  const handleDeleteDevice = async (deviceId: string) => {
+    if (!deviceId) return;
 
-  //   try {
-  //     const response = await axiosInstance.delete(`/device/${deviceId}`, {
-  //       headers: {
-  //         'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key',
-  //       }
-  //     })
-
-  //     const data = response.data as { success?: boolean }
-  //     if (data && data.success) {
-  //       // Refresh current page
-  //       fetchDevices(currentPage)
-  //       console.log('[DevicePage] Device deleted successfully:', deviceId)
-  //     } else {
-  //       setError('Failed to delete device')
-  //     }
-  //   } catch (err) {
-  //     console.error('[DevicePage] Error deleting device:', err)
-  //     setError('Error deleting device. Please try again.')
-  //   }
-  // }
+    try {
+      setLoading(true);
+      setError('');
+      // Call backend soft delete endpoint
+      const response = await axiosInstance.delete<{ success: boolean }>(`/device/${deviceId}`, {
+        headers: {
+          'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key',
+        }
+      });
+      if (response.data && response.data.success) {
+        // Refresh device list
+        await fetchDevices(currentPage);
+        setError('');
+      } else {
+        setError('Failed to delete device.');
+      }
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Error deleting device. Please try again.');
+      console.error('[DevicePage] Error deleting device:', err);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const copyToClipboard = async (text: string, type: string) => {
     try {
@@ -147,10 +155,6 @@ export default function DevicePage() {
     if (!loading && hasPreviousDevices) {
       fetchDevices(currentPage - 1)
     }
-  }
-
-  function handleDeleteDevice(_deviceToDelete: string) {
-    throw new Error('Function not implemented.')
   }
 
   const handleCallBackFromDevice = (device: Device) => {
@@ -658,3 +662,4 @@ export default function DevicePage() {
     </div>
   )
 }
+

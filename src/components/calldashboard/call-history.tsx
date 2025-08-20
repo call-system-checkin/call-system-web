@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import axiosInstance from '@/libs/axios'; // Add this import
 
 interface GuestInfo {
   guestId: string;
@@ -56,6 +57,8 @@ export default function CallHistory({
 }: CallHistoryProps) {
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string>('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [historyToDelete, setHistoryToDelete] = useState<string | null>(null);
 
   const toggleExpanded = (callId: string) => {
     setExpandedItems(prev => {
@@ -76,6 +79,23 @@ export default function CallHistory({
       setTimeout(() => setCopiedId(''), 2000); // Reset after 2 seconds
     } catch (err) {
       console.error('Failed to copy:', err);
+    }
+  };
+
+  // Add soft delete handler
+  const handleDeleteHistory = async (historyId: string) => {
+    if (!historyId) return;
+    try {
+      await axiosInstance.delete(`/rooms/history/${historyId}/soft-delete`);
+      setHistoryToDelete(null);
+      setShowDeleteModal(false);
+      // Optionally, refresh or filter out the deleted item from callHistory
+      // For now, reload the page or trigger parent to reload history
+      window.location.reload();
+    } catch (err) {
+      alert('Failed to delete call history.');
+      setShowDeleteModal(false);
+      setHistoryToDelete(null);
     }
   };
 
@@ -215,24 +235,39 @@ export default function CallHistory({
                     </td>
                     
                     <td className="px-8 py-6">
-                      {item.guestFcmToken ? (
+                      <div className="flex gap-2">
+                        {item.guestFcmToken ? (
+                          <button
+                            className="inline-flex items-center px-5 py-3 border border-transparent text-sm font-medium rounded-lg text-white bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-sm hover:shadow-md"
+                            onClick={() => handleCallBackFromHistory(item)}
+                          >
+                            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                            </svg>
+                            Call Back
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center px-4 py-2 text-sm text-gray-400 bg-gray-100 rounded-lg border border-gray-200">
+                            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                            No FCM
+                          </span>
+                        )}
+                        {/* Delete Button */}
                         <button
-                          className="inline-flex items-center px-5 py-3 border border-transparent text-sm font-medium rounded-lg text-white bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-sm hover:shadow-md"
-                          onClick={() => handleCallBackFromHistory(item)}
+                          onClick={() => {
+                            setHistoryToDelete(item._id);
+                            setShowDeleteModal(true);
+                          }}
+                          className="inline-flex items-center px-4 py-2 border border-red-300 text-sm font-medium rounded-lg text-red-700 bg-red-50 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all duration-200"
                         >
-                          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                          <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                           </svg>
-                          Call Back
+                          Delete
                         </button>
-                      ) : (
-                        <span className="inline-flex items-center px-4 py-2 text-sm text-gray-400 bg-gray-100 rounded-lg border border-gray-200">
-                          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                          No FCM
-                        </span>
-                      )}
+                      </div>
                     </td>
                   </tr>
                   
@@ -537,6 +572,37 @@ export default function CallHistory({
               <p className="text-xs text-gray-500 mt-4">
                 This will send a notification to the device and start a video call
               </p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-opacity-40 z-50">
+          <div className="bg-white rounded-lg p-6 shadow-lg max-w-sm w-full">
+            <h2 className="text-lg font-semibold mb-4 text-center">Confirm Deletion</h2>
+            <p className="mb-6 text-center">Are you sure you want to delete this call history?</p>
+            <div className="flex justify-center space-x-4">
+              <button
+                onClick={() => {
+                  setShowDeleteModal(false);
+                  setHistoryToDelete(null);
+                }}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  if (historyToDelete) {
+                    await handleDeleteHistory(historyToDelete);
+                  }
+                }}
+                className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition"
+              >
+                Delete
+              </button>
             </div>
           </div>
         </div>
