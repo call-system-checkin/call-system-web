@@ -6,6 +6,7 @@ import NavigationOperator from "@/components/common/navigationOperator"
 import { onMessage } from "firebase/messaging"
 import { messaging } from "@/libs/firebase"
 
+
 export default function HomePage() {
     const router = useRouter()
     const [isAuthenticated, setIsAuthenticated] = useState(false)
@@ -176,8 +177,9 @@ export default function HomePage() {
         <div className="h-full w-full bg-gray-50">
             <NavigationOperator />
             <main>
-                <div className=" w-full">
+                <div className="w-full">
                     <CallsDashboard />
+                    
                 </div>
             </main>
         </div>
