@@ -5,6 +5,7 @@ import CallHeader from "./callHeader";
 // Import Twilio Video
 import { connect, Room, RemoteParticipant, LocalTrack, Track } from 'twilio-video';
 import axiosInstance from '@/libs/axios';
+import React from 'react';
 
 interface VideoCallProps {
     callId?: string
@@ -15,7 +16,7 @@ interface VideoCallProps {
     }
 }
 
-export default function VideoCall({ callId, roomData }: VideoCallProps) {
+const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallProps) {
     const [room, setRoom] = useState<Room | null>(null)
     const [isConnected, setIsConnected] = useState(false)
     const [localTracks, setLocalTracks] = useState<LocalTrack[]>([])
@@ -24,6 +25,7 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
     const [connectionStatus, setConnectionStatus] = useState('Initializing...')
     const [error, setError] = useState('')
     const [participants, setParticipants] = useState<Map<string, RemoteParticipant>>(new Map())
+    const [remoteSignal, setRemoteSignal] = useState<any>(null);
 
     const localVideoRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>
     const remoteVideoRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>
@@ -40,7 +42,7 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
         return () => {
             cleanup()
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [callId, roomData])
 
     // Record call start when both participants are present
@@ -54,13 +56,13 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
             let operatorId = '';
             let guestDeviceType = '';
             let deviceId = '';
-            
+
             // Debug: Check all localStorage keys
             console.log('[VideoCall] All localStorage keys:', Object.keys(localStorage));
             console.log('[VideoCall] guestDevice:', localStorage.getItem('guestDevice'));
             console.log('[VideoCall] guest_data:', localStorage.getItem('guest_data'));
             console.log('[VideoCall] guestId:', localStorage.getItem('guestId'));
-            
+
             // Try multiple possible localStorage keys
             const guestData = localStorage.getItem('guest_data') || localStorage.getItem('guestDevice');
             if (guestData) {
@@ -121,7 +123,7 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
 
             console.log('[VideoCall] 🚀 About to make POST request to /rooms/record-start');
             console.log('[VideoCall] Request data:', recordData);
-            
+
             axiosInstance.post('/rooms/record-start', recordData)
                 .then((response) => {
                     console.log('[VideoCall] ✅ Call start recorded successfully - Response:', response.data);
@@ -132,7 +134,7 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
                     console.error('[VideoCall] Error response:', error.response?.data);
                     console.error('[VideoCall] Error status:', error.response?.status);
                     console.error('[VideoCall] Request data was:', recordData);
-                    
+
                     // Don't block the call if recording fails
                     console.warn('[VideoCall] ⚠️ Continuing call despite recording failure');
                 });
@@ -166,17 +168,17 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
             if (callId && callRecordedRef.current) {
                 // Always get fresh deviceId from storage
                 let deviceId = deviceIdRef.current || getDeviceIdFromStorage();
-                
+
                 console.log('[VideoCall] Recording call end with deviceId:', deviceId);
-                
+
                 if (!deviceId) {
                     console.error('[VideoCall] No deviceId available for recording call end');
                     return;
                 }
-                
-                axiosInstance.post('/rooms/record-end', { 
-                    callId, 
-                    deviceId 
+
+                axiosInstance.post('/rooms/record-end', {
+                    callId,
+                    deviceId
                 }).then(() => {
                     console.log('[VideoCall] Call end recorded successfully');
                 }).catch(error => {
@@ -309,6 +311,27 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
         participant.on('trackSubscribed', (track) => {
             console.log('📹 [VideoCall] Track subscribed:', track.kind)
             attachTrack(track)
+
+          
+            if (track.kind === 'data') {
+                track.on('message', data => {
+                    try {
+                        let msg;
+                        if (typeof data === 'string') {
+                            msg = JSON.parse(data);
+                        } else if (data instanceof ArrayBuffer) {
+                            const text = new TextDecoder().decode(data);
+                            msg = JSON.parse(text);
+                        } else {
+                            throw new Error('Unknown data type for data track message');
+                        }
+                        setRemoteSignal(msg); // Save to state for display
+                        console.log('[VideoCall] Received data track message:', msg);
+                    } catch (e) {
+                        console.warn('[VideoCall] Failed to parse data track message:', data);
+                    }
+                });
+            }
         })
 
         participant.on('trackUnsubscribed', (track) => {
@@ -324,12 +347,12 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
             newMap.delete(participant.sid)
             return newMap
         })
-        
+
         // End call when ANY participant leaves (works for both guest and operator)
         console.log('[VideoCall] Participant left, ending call for remaining participant');
         console.log('[VideoCall] Disconnected participant identity:', participant.identity);
         console.log('[VideoCall] Local participant identity:', room?.localParticipant.identity);
-        
+
         // End the call regardless of who left
         setTimeout(() => {
             endCall();
@@ -413,23 +436,23 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
     //     }
     // }
     const toggleMute = () => {
-    if (!room?.localParticipant) return;
+        if (!room?.localParticipant) return;
 
-    // audioTracks is a Map, so iterate over values
-    room.localParticipant.audioTracks.forEach(publication => {
-        const track = publication.track;
-        if (!track) return; // skip if no track
+        // audioTracks is a Map, so iterate over values
+        room.localParticipant.audioTracks.forEach(publication => {
+            const track = publication.track;
+            if (!track) return; // skip if no track
 
-        if (!isMuted) {
-            track.disable(); // Mute (send silent audio)
-        } else {
-            track.enable(); // Unmute (resume audio)
-        }
-    });
+            if (!isMuted) {
+                track.disable(); // Mute (send silent audio)
+            } else {
+                track.enable(); // Unmute (resume audio)
+            }
+        });
 
-    setIsMuted(!isMuted);
-    console.log('🔊 [VideoCall] Audio', !isMuted ? 'muted' : 'unmuted');
-};
+        setIsMuted(!isMuted);
+        console.log('🔊 [VideoCall] Audio', !isMuted ? 'muted' : 'unmuted');
+    };
 
     const toggleVideo = async () => {
         if (room?.localParticipant) {
@@ -609,14 +632,17 @@ export default function VideoCall({ callId, roomData }: VideoCallProps) {
                     End Call
                 </button>
 
-
-
-
-
             </div>
+
+            {/* Show remote signal data if available */}
+            {remoteSignal && (
+                <div className="w-full max-w-4xl bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-2 rounded mb-4">
+                    <strong>Remote Signal:</strong> {JSON.stringify(remoteSignal)}
+                </div>
+            )}
         </div>
     )
-}
-
+});
+export default VideoCall;
 
 
