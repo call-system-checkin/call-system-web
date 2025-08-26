@@ -171,7 +171,7 @@ function GuestCallContent() {
                 onEndCall={endCall}
             />
 
-            <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
+            {/*<div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded">
                 <p><strong>Connection Status:</strong> {connectionStatus}</p>
                 <p><strong>Is Connected:</strong> {isConnected ? 'Yes' : 'No'}</p>
                 <p><strong>Token Valid:</strong> {roomData.guestToken.startsWith('eyJ') ? 'Yes' : 'No'}</p>
@@ -185,7 +185,7 @@ function GuestCallContent() {
                 {error && <p><strong>Error:</strong> <span className="text-red-600">{error}</span></p>}
                 
                 {/* Add manual back button for user control */}
-                <div className="mt-2 pt-2 border-t border-green-300">
+               {/* <div className="mt-2 pt-2 border-t border-green-300">
                     <button
                         onClick={goBackToLanding}
                         className="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600"
@@ -198,8 +198,8 @@ function GuestCallContent() {
                     >
                         🔄 Retry Connection
                     </button>
-                </div>
-            </div>
+                </div> */}
+            {/* </div> */}
         </div>
     );
 }
