@@ -62,11 +62,23 @@ export default function CallControls({
         {isTogglingAudio ? (
           <div className="w-6 h-6 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
         ) : (
-          <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             {isMuted ? (
-              <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM15.657 6.343a1 1 0 011.414 0 9.972 9.972 0 010 14.142 1 1 0 11-1.414-1.414 7.971 7.971 0 000-11.314 1 1 0 010-1.414z" clipRule="evenodd" />
+              <>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 1a3 3 0 013 3v8a3 3 0 01-6 0V4a3 3 0 013-3z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 10v2a7 7 0 01-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="23" strokeWidth={2} />
+                <line x1="8" y1="23" x2="16" y2="23" strokeWidth={2} />
+                {/* Slash for muted */}
+                <line x1="6" y1="6" x2="18" y2="18" stroke="red" strokeWidth={2} />
+              </>
             ) : (
-              <path fillRule="evenodd" d="M7 4a3 3 0 116 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 715 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
+              <>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 1a3 3 0 013 3v8a3 3 0 01-6 0V4a3 3 0 013-3z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 10v2a7 7 0 01-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="23" strokeWidth={2} />
+                <line x1="8" y1="23" x2="16" y2="23" strokeWidth={2} />
+              </>
             )}
           </svg>
         )}
@@ -83,11 +95,11 @@ export default function CallControls({
         {isTogglingVideo ? (
           <div className="w-6 h-6 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
         ) : (
-          <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
-            {isVideoOn ? (
-              <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1A1 1 0 0014 8v.586l-2-2V6a2 2 0 00-2-2H8.414l-2-2H3.707z" />
-            ) : (
-              <path fillRule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A2 2 0 0018 13V7a1 1 0 00-1.447-.894l-2 1A1 1 0 0014 8v.586l-2-2V6a2 2 0 00-2-2H8.414l-2-2H3.707z" clipRule="evenodd" />
+          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 7a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2V9a2 2 0 00-2-2H5z" />
+            {!isVideoOn && (
+              // Slash for camera off
+              <line x1="6" y1="6" x2="18" y2="18" stroke="red" strokeWidth={2} />
             )}
           </svg>
         )}
@@ -110,3 +122,4 @@ export default function CallControls({
     </div>
   );
 }
+
