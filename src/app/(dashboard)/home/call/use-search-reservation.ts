@@ -4,6 +4,7 @@ import axiosInstance from "@/libs/axios";
 export function useSearchReservation(codeConfirmed: string | null) {
     const [reservation, setReservation] = useState<any>(null);
     const [listing, setListing] = useState<any>(null);
+    const [passports, setPassports] = useState<any[]>([]);
     const [reservationError, setReservationError] = useState("");
 
     useEffect(() => {
@@ -24,6 +25,7 @@ export function useSearchReservation(codeConfirmed: string | null) {
                     if (data.data.listings && data.data.listings.length > 0) {
                         setListing(data.data.listings[0]);
                     }
+                    setPassports(data.data.passports || []);
                 } else {
                     setReservationError("Reservation not found.");
                 }
@@ -34,5 +36,5 @@ export function useSearchReservation(codeConfirmed: string | null) {
         }
     }, [codeConfirmed]);
 
-    return { reservation, listing, reservationError };
+    return { reservation, listing, passports, reservationError };
 }
