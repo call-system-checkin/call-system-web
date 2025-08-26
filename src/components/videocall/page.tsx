@@ -541,8 +541,8 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
     }
 
     return (
-        <div className="w-screen bg-gray-50 flex items-center justify-center flex-col gap-2">
-            <CallHeader />
+        <div className="w-full h-full  flex items-center justify-center flex-col gap-2">
+            {/* <CallHeader /> */}
 
             {/* Error Display */}
             {error && (
@@ -563,34 +563,38 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
             )}
 
             {/* Status Display */}
-            <div className="w-full max-w-4xl bg-blue-100 border border-blue-400 text-blue-700 px-4 py-2 rounded mb-4">
+            {/* <div className="w-full max-w-4xl bg-blue-100 border border-blue-400 text-blue-700 px-4 py-2 rounded mb-4">
                 <p><strong>Status:</strong> {connectionStatus}</p>
                 {callId && <p><strong>Call ID:</strong> {callId}</p>}
                 {roomData?.roomName && <p><strong>Room:</strong> {roomData.roomName}</p>}
                 <p><strong>Participants:</strong> {participants.size + (isConnected ? 1 : 0)}</p>
-            </div>
+            </div> */}
 
             {/* Video Container */}
-            <div className="relative bg-gray-900 aspect-video w-full max-w-4xl rounded-lg overflow-hidden">
+            <div className="relative bg-gray-900 aspect-video w-full max-w-4xl rounded-2xl shadow-lg overflow-hidden border border-gray-300">
+                {/* <div className="absolute top-0 left-0 w-full flex items-center justify-between px-6 py-3 bg-gray-800 bg-opacity-80 z-10">
+                    <span className="text-white font-semibold text-lg">Video Call</span>
+                    <span className="text-gray-300 text-sm">{isConnected ? "Connected" : "Connecting..."}</span>
+                </div> */}
+                {/* Header */}
+                {/* Video Area */}
                 {participants.size === 0 ? (
-                    // Show local video full screen if no remote participants
-                    <div className="w-full h-full flex items-center justify-center bg-gray-900">
-                        <div ref={localVideoRef} className="w-full h-full bg-gray-700" />
-                        <div className="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-sm">
+                    <div className="w-full h-full flex items-center justify-center bg-gray-900 relative">
+                        <div ref={localVideoRef} className="w-full h-full bg-gray-700 rounded-xl" />
+                        <div className="absolute bottom-4 left-4 bg-black bg-opacity-60 text-white px-3 py-2 rounded-lg text-base font-semibold shadow">
                             You (Operator)
                         </div>
                     </div>
                 ) : (
-                    // Show remote video full screen, local video as PiP
                     <div className="w-full h-full relative">
-                        <div ref={remoteVideoRef} className="w-full h-full bg-gray-800" />
-                        <div className="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-sm">
+                        <div ref={remoteVideoRef} className="w-full h-full bg-gray-800 rounded-xl" />
+                        <div className="absolute bottom-4 left-4 bg-black bg-opacity-60 text-white px-3 py-2 rounded-lg text-base font-semibold shadow">
                             Guest
                         </div>
                         {/* Local video PiP */}
-                        <div className="absolute top-4 right-4 w-48 h-36 bg-gray-700 rounded-lg overflow-hidden shadow-lg">
+                        <div className="absolute top-6 right-6 w-52 h-36 bg-gray-700 rounded-xl overflow-hidden shadow-xl border border-gray-500 flex flex-col items-center justify-center">
                             <div ref={localVideoRef} className="w-full h-full bg-gray-700" />
-                            <div className="absolute bottom-1 left-1 bg-black bg-opacity-50 text-white px-1 py-0.5 rounded text-xs">
+                            <div className="absolute bottom-2 left-2 bg-black bg-opacity-60 text-white px-2 py-1 rounded text-xs">
                                 You
                             </div>
                         </div>
@@ -599,39 +603,42 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
             </div>
 
             {/* Controls */}
-            <div className="bg-gray-800 p-4 flex justify-center space-x-4 rounded-lg">
+            <div className="bg-gray-800 p-6 flex justify-center space-x-6 rounded-xl mt-4 shadow-lg">
                 <button
                     onClick={toggleMute}
                     disabled={!isConnected || !!error}
-                    className={`p-3 rounded-full transition-colors ${isMuted ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50 disabled:cursor-not-allowed`}
+                    className={`p-4 rounded-full transition-colors ${isMuted ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50 disabled:cursor-not-allowed shadow`}
+                    title={isMuted ? "Unmute" : "Mute"}
                 >
-                    {isMuted ? (
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clipRule="evenodd" />
-                        </svg>
-                    ) : (
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 715 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
-                        </svg>
-                    )}
-                </button><button
+                    {/* Always use the same microphone icon, but background changes */}
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 1a3 3 0 013 3v8a3 3 0 01-6 0V4a3 3 0 013-3z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 10v2a7 7 0 01-14 0v-2" />
+                        <line x1="12" y1="19" x2="12" y2="23" />
+                        <line x1="8" y1="23" x2="16" y2="23" />
+                    </svg>
+                </button>
+                <button
                     onClick={toggleVideo}
                     disabled={!isConnected || !!error}
-                    className={`p-3 rounded-full transition-colors ${!isVideoOn ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50 disabled:cursor-not-allowed`}
+                    className={`p-4 rounded-full transition-colors ${!isVideoOn ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50 disabled:cursor-not-allowed shadow`}
+                    title={isVideoOn ? "Turn off video" : "Turn on video"}
                 >
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" />
+                    {/* Video Camera Icon (Heroicons) */}
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 7a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2V9a2 2 0 00-2-2H5z" />
                     </svg>
-                </button><button
+                </button>
+                <button
                     onClick={endCall}
-                    className="bg-red-600 text-white px-6 py-3 rounded-full hover:bg-red-700 transition-colors flex items-center gap-2"
+                    className="bg-red-600 text-white px-8 py-4 rounded-full hover:bg-red-700 transition-colors flex items-center gap-2 shadow"
+                    title="End Call"
                 >
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 6.707 6.293a1 1 0 00-1.414 1.414L8.586 11l-3.293 3.293a1 1 0 001.414 1.414L10 12.414l3.293 3.293a1 1 0 001.414-1.414L11.414 11l3.293-3.293z" clipRule="evenodd" />
                     </svg>
                     End Call
                 </button>
-
             </div>
 
             {/* Show remote signal data if available */}
@@ -643,6 +650,7 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
         </div>
     )
 });
+
 export default VideoCall;
 
 
