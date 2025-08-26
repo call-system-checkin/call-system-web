@@ -2,10 +2,12 @@ import React, { useEffect, useState } from "react";
 import ReservationInfor from "./reservationInformation";
 import ListingInfor from "./listingInformation";
 import axiosInstance from "@/libs/axios";
+import GuestInfor from "../guestInfor/guestInformation";
 
 export default function ReservationPage() {
     const [reservation, setReservation] = useState<any>(null);
     const [listing, setListing] = useState<any>(null);
+    const [passports, setPassports] = useState<any[]>([]);
 
     useEffect(() => {
         // Use axiosInstance to fetch reservation by code_confirmed
@@ -20,6 +22,7 @@ export default function ReservationPage() {
                     data: {
                         reservation: any;
                         listings: any[];
+                        passports?: any[];
                     };
                 };
                 if (data.status === "success") {
@@ -27,6 +30,7 @@ export default function ReservationPage() {
                     if (data.data.listings && data.data.listings.length > 0) {
                         setListing(data.data.listings[0]);
                     }
+                    setPassports(data.data.passports || []);
                 }
             })
             .catch(err => {
@@ -41,6 +45,7 @@ export default function ReservationPage() {
         <div>
             <ReservationInfor reservation={reservation} />
             <ListingInfor listing={listing} passport_option={reservation.passport_option} />
+            <GuestInfor passports={passports} />
         </div>
     );
 }
