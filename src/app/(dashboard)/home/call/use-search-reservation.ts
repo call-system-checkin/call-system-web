@@ -10,7 +10,7 @@ export function useSearchReservation(codeConfirmed: string | null) {
     useEffect(() => {
         if (codeConfirmed) {
             console.log("Code confirmed:", codeConfirmed);
-            axiosInstance.post("/reservation/search_reservation", 
+            axiosInstance.post("/online-checkin/search_reservations", 
                 { code_confirmed: codeConfirmed },
                 {
                     headers: {
