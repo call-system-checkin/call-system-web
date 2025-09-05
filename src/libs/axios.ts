@@ -2,7 +2,7 @@ import axios from "axios";
 import { eraseCookie, getCookie, setCookie } from "@/utils/cookies";
 
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.kimtry.blog";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.kimtry.blog/api";
 
 const axiosInstance = axios.create({
   baseURL: API_URL,
@@ -66,7 +66,7 @@ axiosInstance.interceptors.response.use(
       }
 
       try {
-        const response = await axiosInstance.post("/auth/refresh-token", {
+        const response = await axiosInstance.post("/api/auth/refresh-token", {
           token: refresh_token,
         });
         const data = response.data as { access_token: string };
