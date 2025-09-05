@@ -77,7 +77,7 @@ export default function GuestInfo({ passports, selectedGuestIdx = 0, setSelected
 
   return (
     <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100 transition-all hover:shadow-lg h-full flex flex-col">
-      <div className="bg-indigo-700 p-5 text-white">
+      <div className="bg-emerald-700  p-5 text-white">
         <h3 className="text-xl font-semibold flex items-center">
           <PassportIcon />
           Guest Passport Information
