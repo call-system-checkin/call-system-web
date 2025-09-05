@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react"
 import { CallList } from "./call-list-item"
 // import DashboardControls from "./dashboard-controls"
 import axiosInstance from '@/libs/axios'; // Make sure this import exists
-import CallHistory from "./call-history"; // <-- Add this import
+import CallHistory from "../callHistory/callHistory"; // <-- Add this import
 
 // Extend the Window interface to include testIncomingCall
 declare global {
