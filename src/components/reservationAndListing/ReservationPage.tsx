@@ -11,7 +11,7 @@ export default function ReservationPage() {
 
     useEffect(() => {
         // Use axiosInstance to fetch reservation by code_confirmed
-        axiosInstance.post("/reservation/search_reservation", {
+        axiosInstance.post("/online-checkin/search_reservations", {
             headers: {
                 "X-API-KEY": "your_default_device_api_key"
             }
