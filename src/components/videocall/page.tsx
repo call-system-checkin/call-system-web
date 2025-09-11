@@ -541,7 +541,7 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
     }
 
     return (
-        <div className="w-full">
+        <div className="w-full h-full">
             {/* Error Display */}
             {error && (
                 <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
@@ -560,8 +560,8 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
                 </div>
             )}
 
-            {/* Video Container - Fixed height to match sidebar cards */}
-            <div className="relative bg-gray-900 rounded-xl shadow-xl overflow-hidden h-[500px]">
+            {/* Video Container - Uses full height of parent container */}
+            <div className="relative bg-gray-900 rounded-lg shadow-xl overflow-hidden h-full w-full">
                 {participants.size === 0 ? (
                     <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900 relative">
                         <div ref={localVideoRef} className="w-full h-full" />
@@ -584,16 +584,16 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
                             </div>
                         </div>
                         
-                        {/* Controls */}
-                        <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2">
-                            <div className="bg-black bg-opacity-80 backdrop-blur-sm px-6 py-4 rounded-xl flex items-center space-x-4">
+                        {/* Controls - Responsive */}
+                        <div className="absolute bottom-2 sm:bottom-4 lg:bottom-6 left-1/2 transform -translate-x-1/2 z-10">
+                            <div className="bg-black bg-opacity-80 backdrop-blur-sm px-3 py-2 sm:px-4 sm:py-3 lg:px-6 lg:py-4 rounded-lg lg:rounded-xl flex items-center space-x-2 sm:space-x-3 lg:space-x-4">
                                 <button
                                     onClick={toggleMute}
                                     disabled={!isConnected || !!error}
-                                    className={`p-3 rounded-full transition-all ${isMuted ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50`}
+                                    className={`p-2 sm:p-3 rounded-full transition-all ${isMuted ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50`}
                                     title={isMuted ? "Unmute" : "Mute"}
                                 >
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 1a3 3 0 013 3v8a3 3 0 01-6 0V4a3 3 0 013-3z" />
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 10v2a7 7 0 01-14 0v-2" />
                                         <line x1="12" y1="19" x2="12" y2="23" />
@@ -603,21 +603,22 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
                                 <button
                                     onClick={toggleVideo}
                                     disabled={!isConnected || !!error}
-                                    className={`p-3 rounded-full transition-all ${!isVideoOn ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50`}
+                                    className={`p-2 sm:p-3 rounded-full transition-all ${!isVideoOn ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50`}
                                     title={isVideoOn ? "Turn off video" : "Turn on video"}
                                 >
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 7a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2V9a2 2 0 00-2-2H5z" />
                                     </svg>
                                 </button>
                                 <button
                                     onClick={endCall}
-                                    className="bg-red-600 text-white px-6 py-3 rounded-full hover:bg-red-700 transition-all flex items-center gap-2 font-medium"
+                                    className="bg-red-600 text-white px-3 py-2 sm:px-4 sm:py-2 lg:px-6 lg:py-3 rounded-full hover:bg-red-700 transition-all flex items-center gap-1 sm:gap-2 font-medium text-xs sm:text-sm lg:text-base"
                                 >
-                                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <svg className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5" fill="currentColor" viewBox="0 0 20 20">
                                         <path fillRule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 6.707 6.293a1 1 0 00-1.414 1.414L8.586 11l-3.293 3.293a1 1 0 001.414 1.414L10 12.414l3.293 3.293a1 1 0 001.414-1.414L11.414 11l3.293-3.293z" clipRule="evenodd" />
                                     </svg>
-                                    End Call
+                                    <span className="hidden sm:inline">End Call</span>
+                                    <span className="sm:hidden">End</span>
                                 </button>
                             </div>
                         </div>
@@ -639,16 +640,16 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
                             </div>
                         </div>
                         
-                        {/* Controls */}
-                        <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2">
-                            <div className="bg-black bg-opacity-80 backdrop-blur-sm px-6 py-4 rounded-xl flex items-center space-x-4">
+                        {/* Controls - Responsive */}
+                        <div className="absolute bottom-2 sm:bottom-4 lg:bottom-6 left-1/2 transform -translate-x-1/2 z-10">
+                            <div className="bg-black bg-opacity-80 backdrop-blur-sm px-3 py-2 sm:px-4 sm:py-3 lg:px-6 lg:py-4 rounded-lg lg:rounded-xl flex items-center space-x-2 sm:space-x-3 lg:space-x-4">
                                 <button
                                     onClick={toggleMute}
                                     disabled={!isConnected || !!error}
-                                    className={`p-3 rounded-full transition-all ${isMuted ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50`}
+                                    className={`p-2 sm:p-3 rounded-full transition-all ${isMuted ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50`}
                                     title={isMuted ? "Unmute" : "Mute"}
                                 >
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 1a3 3 0 013 3v8a3 3 0 01-6 0V4a3 3 0 013-3z" />
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 10v2a7 7 0 01-14 0v-2" />
                                         <line x1="12" y1="19" x2="12" y2="23" />
@@ -658,21 +659,22 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
                                 <button
                                     onClick={toggleVideo}
                                     disabled={!isConnected || !!error}
-                                    className={`p-3 rounded-full transition-all ${!isVideoOn ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50`}
+                                    className={`p-2 sm:p-3 rounded-full transition-all ${!isVideoOn ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'} text-white disabled:opacity-50`}
                                     title={isVideoOn ? "Turn off video" : "Turn on video"}
                                 >
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 7a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2V9a2 2 0 00-2-2H5z" />
                                     </svg>
                                 </button>
                                 <button
                                     onClick={endCall}
-                                    className="bg-red-600 text-white px-6 py-3 rounded-full hover:bg-red-700 transition-all flex items-center gap-2 font-medium"
+                                    className="bg-red-600 text-white px-3 py-2 sm:px-4 sm:py-2 lg:px-6 lg:py-3 rounded-full hover:bg-red-700 transition-all flex items-center gap-1 sm:gap-2 font-medium text-xs sm:text-sm lg:text-base"
                                 >
-                                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <svg className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5" fill="currentColor" viewBox="0 0 20 20">
                                         <path fillRule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 6.707 6.293a1 1 0 00-1.414 1.414L8.586 11l-3.293 3.293a1 1 0 001.414 1.414L10 12.414l3.293 3.293a1 1 0 001.414-1.414L11.414 11l3.293-3.293z" clipRule="evenodd" />
                                     </svg>
-                                    End Call
+                                    <span className="hidden sm:inline">End Call</span>
+                                    <span className="sm:hidden">End</span>
                                 </button>
                             </div>
                         </div>
