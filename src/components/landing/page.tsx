@@ -286,7 +286,7 @@ export default function LandingPage() {
       };
 
       // Send guest info, FCM token, device type, AND code_confirmed to backend
-      const response = await axiosInstance.post<CreateRoomResponse>('/rooms/create', {
+      const response = await axiosInstance.post<CreateRoomResponse>('/online-checkin/create-video-room', {
         guestId: storedGuestId,
         guestInfo: {
           name: guestFormData.name,

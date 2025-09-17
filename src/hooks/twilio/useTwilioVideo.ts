@@ -42,7 +42,7 @@ export const useTwilioVideo = ({ callId, roomData, userType = 'operator' }: UseT
         // Record call end if we have a callId
         if (callId) {
             try {
-                await axiosInstance.post('/rooms/record-end', { callId });
+                await axiosInstance.post('/online-checkin/end-video-call', { callId });
                 console.log('✅ [VideoCall] Call end recorded successfully');
             } catch (error) {
                 console.error('❌ [VideoCall] Failed to record call end:', error);

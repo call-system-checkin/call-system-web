@@ -121,10 +121,10 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
                 guestDeviceType,
             };
 
-            console.log('[VideoCall] 🚀 About to make POST request to /rooms/record-start');
+            console.log('[VideoCall] 🚀 About to make POST request to /online-checkin/record-start');
             console.log('[VideoCall] Request data:', recordData);
 
-            axiosInstance.post('/rooms/record-start', recordData)
+            axiosInstance.post('/online-checkin/record-start', recordData)
                 .then((response) => {
                     console.log('[VideoCall] ✅ Call start recorded successfully - Response:', response.data);
                     callRecordedRef.current = true;
@@ -176,7 +176,7 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
                     return;
                 }
 
-                axiosInstance.post('/rooms/record-end', {
+                axiosInstance.post('/online-checkin/end-video-call', {
                     callId,
                     deviceId
                 }).then(() => {
@@ -520,7 +520,7 @@ const VideoCall = React.memo(function VideoCall({ callId, roomData }: VideoCallP
         console.log('[VideoCall] endCall() - deviceId:', deviceId);
 
         if (callId && deviceId) {
-            axiosInstance.post('/rooms/record-end', { callId, deviceId })
+            axiosInstance.post('/online-checkin/end-video-call', { callId, deviceId })
                 .then(() => {
                     console.log('[VideoCall] Call end recorded successfully (manual end)');
                 })

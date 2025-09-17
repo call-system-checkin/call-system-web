@@ -6,7 +6,7 @@ export function useCallInfoConfirmationCode(callId: string | null) {
 
     useEffect(() => {
         if (callId) {
-            axiosInstance.get(`/rooms/call-info/${callId}`, {
+            axiosInstance.get(`/online-checkin/call-info/${callId}`, {
                 headers: {
                     "X-API-KEY": "your_default_device_api_key"
                 }

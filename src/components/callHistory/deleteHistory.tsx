@@ -17,7 +17,7 @@ export default function DeleteHistoryModal({
   const handleDeleteHistory = async (historyId: string) => {
     if (!historyId) return;
     try {
-      await axiosInstance.delete(`/rooms/history/${historyId}/soft-delete`);
+      await axiosInstance.delete(`/online-checkin/history/${historyId}/soft-delete`);
       onSuccess();
       onClose();
     } catch (err) {

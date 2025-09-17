@@ -87,7 +87,7 @@ export default function SignupPage() {
     try {
       console.log('🚀 Attempting operator signup...')
       
-      const response = await axiosInstance.post('/auth/register/operator', {
+      const response = await axiosInstance.post('/api/auth/register/operator', {
         full_name: operatorFormData.fullName,
         email: operatorFormData.email,
         password: operatorFormData.password,
@@ -134,7 +134,7 @@ export default function SignupPage() {
     try {
       console.log('🚀 Attempting guest signup...')
       
-      const response = await axiosInstance.post('/auth/register/guest', {
+      const response = await axiosInstance.post('/api/auth/register/guest', {
         full_name: guestFormData.fullName,
         email: guestFormData.email,
         password: guestFormData.password,

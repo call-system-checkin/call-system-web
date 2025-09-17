@@ -187,7 +187,7 @@ export default function CallsDashboard() {
 
     try {
       // Request Twilio access token from backend
-      const response = await axiosInstance.post<JoinRoomResponse>('/rooms/join', {
+      const response = await axiosInstance.post<JoinRoomResponse>('/online-checkin/join', {
         roomName,
         identity: operatorIdentity,
         userType: 'operator'
@@ -248,7 +248,7 @@ export default function CallsDashboard() {
   useEffect(() => {
     // Fetch guest info when incomingCall changes
     if (incomingCall?.callId) {
-      axiosInstance.get<{ success: boolean; guestInfo?: GuestInfo }>(`/rooms/guest-info/${incomingCall.callId}`)
+      axiosInstance.get<{ success: boolean; guestInfo?: GuestInfo }>(`/online-checkin/guest-info/${incomingCall.callId}`)
         .then(res => {
           if (res.data && res.data.success) {
             setGuestInfo(res.data.guestInfo ?? null);
@@ -270,7 +270,7 @@ export default function CallsDashboard() {
   const fetchHistory = async (skip: number, take: number, isInitialLoad: boolean = false, page: number = 1) => {
     setHistoryLoading(true);
     try {
-      const response = await axiosInstance.get(`/rooms/history?take=${take}&skip=${skip}`);
+      const response = await axiosInstance.get(`/online-checkin/history?take=${take}&skip=${skip}`);
       console.log('[CallHistory] Response type:', typeof response.data, response.data);
       
       // If response is a string, it's not JSON
@@ -370,7 +370,7 @@ export default function CallsDashboard() {
         // Request operator token for the room
         const user = JSON.parse(localStorage.getItem('user') || '{}');
         const operatorIdentity = user.id || user.email || 'operator';
-        const tokenRes = await axiosInstance.post<{ success: boolean; token: string }>('/rooms/join', {
+        const tokenRes = await axiosInstance.post<{ success: boolean; token: string }>('/online-checkin/join', {
           roomName: response.data.roomName,
           identity: operatorIdentity,
           userType: 'operator'

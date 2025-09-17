@@ -48,7 +48,7 @@ export function useHandleCallBack(setCallBackDeviceInfo: (info: CallBackDeviceIn
       ) {
         const user = JSON.parse(localStorage.getItem('user') || '{}');
         const operatorIdentity = user.id || user.email || 'operator';
-        const tokenRes = await axiosInstance.post('/rooms/join', {
+        const tokenRes = await axiosInstance.post('/online-checkin/join', {
           roomName: response.data.roomName,
           identity: operatorIdentity,
           userType: 'operator'

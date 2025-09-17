@@ -37,38 +37,38 @@ export interface CallHistoryItem {
 export const roomsApi = {
   // Room management
   createRoom: (data: CreateRoomRequest) => 
-    axiosInstance.post<CreateRoomResponse>('/rooms/create', data),
+    axiosInstance.post<CreateRoomResponse>('/online-checkin/create', data),
   
   joinRoom: (data: JoinRoomRequest) => 
-    axiosInstance.post('/rooms/join', data),
+    axiosInstance.post('/online-checkin/join', data),
   
   getRoomDetails: (callId: string) => 
-    axiosInstance.get(`/rooms/${callId}`),
+    axiosInstance.get(`/online-checkin/${callId}`),
   
   endRoom: (data: { roomName: string; reason?: string }) => 
-    axiosInstance.post('/rooms/end-room', data),
+    axiosInstance.post('/online-checkin/end-room', data),
   
   // Call management
   recordCallStart: (data: { callId: string; guestId: string; operatorId: string; guestDeviceType?: string }) => 
-    axiosInstance.post('/rooms/record-start', data),
+    axiosInstance.post('/online-checkin/record-start', data),
   
   recordCallEnd: (data: { callId: string }) => 
-    axiosInstance.post('/rooms/record-end', data),
+    axiosInstance.post('/online-checkin/end-video-call', data),
   
   declineCall: (data: { callId: string }) => 
-    axiosInstance.post('/rooms/decline', data),
+    axiosInstance.post('/online-checkin/decline', data),
   
   // Guest info
   getGuestInfo: (callId: string) => 
-    axiosInstance.get(`/rooms/guest-info/${callId}`),
+    axiosInstance.get(`/online-checkin/guest-info/${callId}`),
   
   // Call history
   getCallHistory: (params: { take?: number; skip?: number } = {}) => 
-    axiosInstance.get<{ success: boolean; history: CallHistoryItem[] }>('/rooms/history', { params }),
+    axiosInstance.get<{ success: boolean; history: CallHistoryItem[] }>('/online-checkin/history', { params }),
   
   softDeleteHistory: (id: string) => 
-    axiosInstance.delete(`/rooms/history/${id}/soft-delete`),
+    axiosInstance.delete(`/online-checkin/history/${id}/soft-delete`),
   
   hardDeleteHistory: (id: string) => 
-    axiosInstance.delete(`/rooms/history/${id}/hard-delete`),
+    axiosInstance.delete(`/online-checkin/history/${id}/hard-delete`),
 };
