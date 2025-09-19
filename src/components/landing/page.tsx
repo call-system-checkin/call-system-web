@@ -103,7 +103,7 @@ export default function LandingPage() {
           
           try {
             // Register device - will fail if FCM token is invalid
-            const response = await axiosInstance.post('/device/register', {
+            const response = await axiosInstance.post('/online-checkin/register_fcm_token', {
               deviceId: storedGuestId,
               guestId: storedGuestId,
               deviceType,
@@ -277,12 +277,21 @@ export default function LandingPage() {
       }
       const callId = `call-${Date.now()}`
       
-      // Define the expected response type
+      // Define the expected response type for the new backend format
       type CreateRoomResponse = {
-        success: boolean;
-        room: { uniqueName: string };
-        callId?: string;
-        tokens: { guestToken: string };
+        status: string;
+        message: string;
+        videoRoomInfo: {
+          token: string;
+          roomName: string;
+          roomId: string;
+          callId: string;
+        };
+        operatorInfo: {
+          token: string;
+          identity: string;
+          availableCount: number;
+        };
       };
 
       // Send guest info, FCM token, device type, AND code_confirmed to backend
@@ -297,14 +306,14 @@ export default function LandingPage() {
         code_confirmed: guestFormData.code_confirmed // <-- Add this line
       });
       
-      if (response.data && response.data.success) {
-        const { room, callId: backendCallId, tokens } = response.data;
+      if (response.data && response.data.status === "success") {
+        const { videoRoomInfo } = response.data;
         localStorage.setItem('guest_data', JSON.stringify({
           name: guestFormData.name,
           language: guestFormData.language,
-          guestToken: tokens.guestToken,
-          roomName: room.uniqueName,
-          callId: backendCallId || callId,
+          guestToken: videoRoomInfo.token,
+          roomName: videoRoomInfo.roomName,
+          callId: videoRoomInfo.callId,
           fcmToken,
           deviceType,
           code_confirmed: guestFormData.code_confirmed // ensure this is saved
@@ -312,9 +321,9 @@ export default function LandingPage() {
         
         // Always include code_confirmed in the URL, even if empty
         const urlParams = new URLSearchParams({
-          room: room.uniqueName,
-          token: tokens.guestToken,
-          callId: backendCallId || callId,
+          room: videoRoomInfo.roomName,
+          token: videoRoomInfo.token,
+          callId: videoRoomInfo.callId,
           code_confirmed: guestFormData.code_confirmed || ""
         });
         

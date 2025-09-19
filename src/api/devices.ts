@@ -18,7 +18,7 @@ export interface CallBackRequest {
 export const devicesApi = {
   // Device management
   registerDevice: (data: RegisterDeviceRequest) => 
-    axiosInstance.post('/device/register', data, {
+    axiosInstance.post('/online-checkin/register_fcm_token', data, {
       headers: { 'X-API-KEY': DEVICE_API_KEY }
     }),
   

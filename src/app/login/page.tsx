@@ -113,10 +113,19 @@ export default function LoginPage() {
       const callId = `call-${Date.now()}`
       // Define the expected response type for guest call
       type GuestCallResponse = {
-        success: boolean;
-        room: { uniqueName: string };
-        callId?: string;
-        tokens: { guestToken: string };
+        status: string;
+        message: string;
+        videoRoomInfo: {
+          token: string;
+          roomName: string;
+          roomId: string;
+          callId: string;
+        };
+        operatorInfo: {
+          token: string;
+          identity: string;
+          availableCount: number;
+        };
       };
 
       // Send guest info, FCM token, and device type to backend
@@ -129,18 +138,18 @@ export default function LoginPage() {
           deviceType,
         }
       })
-      if (response.data && response.data.success) {
-        const { room, callId: backendCallId, tokens } = response.data
+      if (response.data && response.data.status === "success") {
+        const { videoRoomInfo } = response.data
         localStorage.setItem('guest_data', JSON.stringify({
           name: guestFormData.name,
           language: guestFormData.language,
-          guestToken: tokens.guestToken,
-          roomName: room.uniqueName,
-          callId: backendCallId || callId,
+          guestToken: videoRoomInfo.token,
+          roomName: videoRoomInfo.roomName,
+          callId: videoRoomInfo.callId,
           fcmToken,
           deviceType,
         }))
-        router.push(`/guest/call?room=${room.uniqueName}&token=${tokens.guestToken}&callId=${backendCallId || callId}`)
+        router.push(`/guest/call?room=${videoRoomInfo.roomName}&token=${videoRoomInfo.token}&callId=${videoRoomInfo.callId}`)
       } else {
         setGuestError('Failed to start call. Please try again.')
       }
