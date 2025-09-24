@@ -28,7 +28,7 @@ export const devicesApi = {
     }),
   
   getAllDevices: () => 
-    axiosInstance.get('/device/all', {
+    axiosInstance.get('/online-checkin/all', {
       headers: { 'X-API-KEY': DEVICE_API_KEY }
     }),
   

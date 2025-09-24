@@ -5,6 +5,7 @@ import { CallList } from "./call-list-item"
 // import DashboardControls from "./dashboard-controls"
 import axiosInstance from '@/libs/axios'; // Make sure this import exists
 import CallHistory from "../callHistory/callHistory"; // <-- Add this import
+import DevicePage from "../device/page";
 
 // Extend the Window interface to include testIncomingCall
 declare global {
@@ -353,7 +354,7 @@ export default function CallsDashboard() {
     console.log('[CallBack] Using deviceId for call back:', payload);
     
     try {
-      const response = await axiosInstance.post<{ success: boolean; roomName?: string; operatorToken?: string }>('/device/call-back', payload, {
+      const response = await axiosInstance.post<{ success: boolean; roomName?: string; operatorToken?: string }>('/online-checkin/call-back', payload, {
         headers: {
           'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key',
         }

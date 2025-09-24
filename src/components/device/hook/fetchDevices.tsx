@@ -30,7 +30,7 @@ export function useFetchDevices(devicesPerPage: number) {
     setError('');
     try {
       const skip = (page - 1) * devicesPerPage;
-      const response = await axiosInstance.get<FetchDevicesResponse>('/device/all', {
+      const response = await axiosInstance.get<FetchDevicesResponse>('/online-checkin/devices/all', {
         headers: {
           'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key',
         },
