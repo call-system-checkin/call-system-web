@@ -36,7 +36,7 @@ export function useHandleCallBack(setCallBackDeviceInfo: (info: CallBackDeviceIn
     }
 
     try {
-      const response = await axiosInstance.post<CallBackResponse>('/device/call-back', payload, {
+      const response = await axiosInstance.post<CallBackResponse>('/online-checkin/call-back', payload, {
         headers: {
           'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key',
         }
