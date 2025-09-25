@@ -10,7 +10,7 @@ export function useHandleDeleteDevice(fetchDevices: (page: number) => Promise<vo
         success: boolean;
         [key: string]: any;
       }
-      const response = await axiosInstance.delete<DeleteDeviceResponse>(`/device/${deviceId}`, {
+      const response = await axiosInstance.delete<DeleteDeviceResponse>(`/online-checkin/${deviceId}`, {
         headers: {
           'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key',
         }
