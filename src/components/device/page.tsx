@@ -106,7 +106,7 @@ export default function DevicePage() {
   return (
     <div className="w-full h-full bg-gray-50 p-6">
       <div className="w-full h-full">
-        <DeviceHeader />
+        {/* <DeviceHeader /> */}
 
         {/* Error Message */}
         {error && (

@@ -7,12 +7,14 @@ import ReservationInfor from '@/components/reservationAndListing/reservationInfo
 import ListingInfor from '@/components/reservationAndListing/listingInformation';
 import { useCallInfoConfirmationCode } from "./use-call-infor-confirmation-code";
 import { useSearchReservation } from "./use-search-reservation";
+import { useApprovePassport } from "./use-approve-passport";
 import ReservationSearch from '@/components/reservationAndListing/ReservationSearch';
 import GuestInfor from '@/components/guestInfor/guestInformation';
 import Identity from '@/components/guestInfor/guestIdentity';
 import GuestProfile from '@/components/guestInfor/guestProfile';
 import GuestSign from '@/components/guestInfor/guestSign';
 import { useVideoCallFloating, markVideoCallContainer } from './handle-scroll';
+import Toast from '@/app/(dashboard)/home/call/Toast';
 import React from 'react';
 
 function CallPageContent() {
@@ -39,6 +41,12 @@ function CallPageContent() {
 
     const [selectedGuestIdx, setSelectedGuestIdx] = useState(0);
     const videoContainerRef = useRef<HTMLDivElement>(null);
+    
+    // Use custom hook for passport approval
+    const { isApproving, approvalMessage, isApprovalSuccess, approvePassport, clearMessage } = useApprovePassport();
+    
+    // Get confirmation code from either search or hook
+    const confirmationCode = searchReservation?.code_confirmed || hookReservation?.code_confirmed || codeConfirmed;
     
     // // Initialize floating video call functionality
     // const { isFloating } = useVideoCallFloating();
@@ -111,7 +119,50 @@ function CallPageContent() {
                             </div>
                         </div>
                     )}
+
+                    {/* Passport Approval Controls - Simplified */}
+                    {/* {reservation && confirmationCode && (
+                        <div className="bg-white border border-gray-200 rounded-lg p-4">
+                            <div className="flex items-center justify-between mb-3">
+                                <h3 className="text-lg font-semibold text-gray-900">Passport Verification</h3>
+                                <div className={`px-3 py-1 rounded-full text-sm font-medium ${
+                                    reservation.passport_approved 
+                                        ? 'bg-green-100 text-green-800' 
+                                        : 'bg-yellow-100 text-yellow-800'
+                                }`}>
+                                    {reservation.passport_approved ? 'Approved' : 'Pending'}
+                                </div>
+                            </div>
+                            
+                            <div className="flex space-x-3">
+                                <button
+                                    onClick={() => approvePassport(confirmationCode, true)}
+                                    disabled={isApproving || reservation.passport_approved}
+                                    className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    {isApproving ? 'Processing...' : 'Approve'}
+                                </button>
+                                
+                                <button
+                                    onClick={() => approvePassport(confirmationCode, false)}
+                                    disabled={isApproving}
+                                    className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    Disapprove
+                                </button>
+                            </div>
+                        </div>
+                    )} */}
                 </div>
+
+            {/* Toast Notification */}
+            {approvalMessage && (
+                <Toast
+                    message={approvalMessage}
+                    type={isApprovalSuccess ? 'success' : 'error'}
+                    onClose={clearMessage}
+                />
+            )}
 
                 {/* Video Call Section - Responsive height with floating capability */}
                 <div 
@@ -157,6 +208,38 @@ function CallPageContent() {
                         />
                     </div>
                 </div>
+                 {reservation && confirmationCode && (
+                        <div className="bg-white border border-gray-200 rounded-lg p-4">
+                            <div className="flex items-center w-full justify-between mb-3">
+                                <h3 className="text-lg font-semibold text-gray-900">Passport Verification</h3>
+                                {/* <div className={`px-3 py-1 rounded-full text-sm font-medium ${
+                                    reservation.passport_approved 
+                                        ? 'bg-green-100 text-green-800' 
+                                        : 'bg-yellow-100 text-yellow-800'
+                                }`}>
+                                    {reservation.passport_approved ? 'Approved' : 'Pending'}
+                                </div> */}
+                            </div>
+                            
+                            <div className="flex w-full space-x-3">
+                                <button
+                                    onClick={() => approvePassport(confirmationCode, true)}
+                                    disabled={isApproving || reservation.passport_approved}
+                                    className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed w-full"
+                                >
+                                    {isApproving ? 'Processing...' : 'Approve'}
+                                </button>
+                                
+                                {/* <button
+                                    onClick={() => approvePassport(confirmationCode, false)}
+                                    disabled={isApproving}
+                                    className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    Disapprove
+                                </button> */}
+                            </div>
+                        </div>
+                    )}
             </div>
         </div>
     );
