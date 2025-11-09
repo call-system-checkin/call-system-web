@@ -87,7 +87,7 @@ export default function SignupPage() {
     try {
       console.log('🚀 Attempting operator signup...')
       
-      const response = await axiosInstance.post('/api/auth/register/operator', {
+      const response = await axiosInstance.post('/auth/register/operator', {
         full_name: operatorFormData.fullName,
         email: operatorFormData.email,
         password: operatorFormData.password,
