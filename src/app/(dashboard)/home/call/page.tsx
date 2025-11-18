@@ -208,7 +208,8 @@ function CallPageContent() {
                         />
                     </div>
                 </div>
-                 {reservation && confirmationCode && (
+                {/* Passport Verification - Operator Only */}
+                {reservation && confirmationCode && (
                         <div className="bg-white border border-gray-200 rounded-lg p-4">
                             <div className="flex items-center w-full justify-between mb-3">
                                 <h3 className="text-lg font-semibold text-gray-900">Passport Verification</h3>

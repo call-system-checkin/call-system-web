@@ -8,7 +8,7 @@ export default async function Page() {
 
     return (
         <div className="w-full h-full flex flex-col">
-        <Navigation />
+        {/* <Navigation /> */}
         <LandingPage />
         </div>
     );

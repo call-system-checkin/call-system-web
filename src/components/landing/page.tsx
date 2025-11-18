@@ -5,16 +5,24 @@ import { useRouter } from 'next/navigation'
 import { useFCM } from '@/hooks/use-fcm'
 import axiosInstance from '@/libs/axios'
 import { parseError } from "@/utils/error-handler"
+import DigitalSignaturePad from '@/components/digital-verification/DigitalSignaturePad'
+import PassportVerificationClean from '@/components/digital-verification/PassportVerification'
 
-function detectDeviceType() {
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
-  if (/android/i.test(ua)) return 'Android'
-  if (/iPad|iPhone|iPod/.test(ua)) return 'iOS'
-  if (/Win/.test(ua)) return 'Windows'
-  if (/Mac/.test(ua)) return 'Mac'
-  if (/Linux/.test(ua)) return 'Linux'
-  return 'Unknown'
-}
+// Import new components
+import RoomKeyDisplay from './RoomKeyDisplay'
+import CodeInputModal from './CodeInputModal'
+import ValidationLoader from './ValidationLoader'
+import IncomingCallModal from './IncomingCallModal'
+import DeviceStatusBanner from './DeviceStatusBanner'
+import CheckInCompleteCard from './CheckInCompleteCard'
+import QuickActionsCards from './QuickActionsCards'
+import ProcessOverview from './ProcessOverview'
+import InstructionsCard from './InstructionsCard'
+import GuestCallForm from './GuestCallForm'
+import NavigationBar from './NavigationBar'
+import SuccessNotification from './SuccessNotification'
+import SessionActions from './SessionActions'
+import { detectDeviceType } from './utils'
 
 export default function LandingPage() {
   const router = useRouter()
@@ -24,6 +32,7 @@ export default function LandingPage() {
   const [incomingCall, setIncomingCall] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [validatingCode, setValidatingCode] = useState(false)
   const [showGuestForm, setShowGuestForm] = useState(false)
   const [guestFormData, setGuestFormData] = useState({
     name: '',
@@ -31,9 +40,30 @@ export default function LandingPage() {
     code_confirmed: '' // add this field
   })
 
+  // Check-in process state
+  const [checkInStep, setCheckInStep] = useState<'landing' | 'signature' | 'passport' | 'complete' | 'room-keys'>('landing')
+  const [confirmationCode, setConfirmationCode] = useState('')
+  const [showRoomKeys, setShowRoomKeys] = useState(false)
+  const [showCodeInput, setShowCodeInput] = useState(false)
+  const [codeInputValue, setCodeInputValue] = useState('')
+  const [sessionTimeout, setSessionTimeout] = useState<NodeJS.Timeout | null>(null)
+
   useEffect(() => {
     // Only run in browser
     if (typeof window === 'undefined') return
+
+    // Load any existing completed check-in data
+    const savedCheckInData = localStorage.getItem('checkin_complete')
+    if (savedCheckInData) {
+      try {
+        const parsed = JSON.parse(savedCheckInData)
+        setConfirmationCode(parsed.confirmationCode || '')
+        setCheckInStep('complete')
+        console.log('Loaded existing check-in data:', parsed)
+      } catch (e) {
+        console.warn('Failed to parse saved check-in data')
+      }
+    }
 
     // Generate a guestId and store in localStorage if not present
     let storedGuestId = localStorage.getItem('guestId')
@@ -217,26 +247,18 @@ export default function LandingPage() {
 
   const handleJoinCall = () => {
     if (incomingCall) {
-      console.log('[LandingPage] Joining call with tokens:', {
-        roomName: incomingCall.roomName,
-        guestToken: incomingCall.guestToken,
-        callId: incomingCall.callId
-      })
-      
-      // Store guest data for the call page
       localStorage.setItem('guest_data', JSON.stringify({
         name: 'Guest User',
         language: 'en',
         guestToken: incomingCall.guestToken,
         roomName: incomingCall.roomName,
         callId: incomingCall.callId,
-        fcmToken: '', // Will be retrieved from localStorage if needed
+        fcmToken: '',
         deviceType: detectDeviceType(),
-        isCallBack: true, // Flag to indicate this is a call-back
-        code_confirmed: '' // Add code_confirmed here
+        isCallBack: true,
+        code_confirmed: ''
       }))
       
-      // Redirect to guest call page
       router.push(`/guest/call?room=${incomingCall.roomName}&token=${incomingCall.guestToken}&callId=${incomingCall.callId}`)
     }
   }
@@ -253,17 +275,101 @@ export default function LandingPage() {
     }))
   }
 
+  const handleStartCheckIn = () => {
+    setShowCodeInput(true)
+    setCodeInputValue('')
+  }
+
+  const handleCodeSubmit = async () => {
+    if (!codeInputValue.trim()) return
+
+    const trimmedCode = codeInputValue.trim().toUpperCase()
+    setShowCodeInput(false)
+    setValidatingCode(true)
+
+    try {
+      console.log('[LandingPage] Validating confirmation code:', trimmedCode)
+      
+      const response = await axiosInstance.post<{
+        status: string
+        message: string
+        data: any
+      }>('/online-checkin/search_reservations', {
+        code_confirmed: trimmedCode
+      }, {
+        headers: {
+          'X-API-KEY': process.env.NEXT_PUBLIC_DEVICE_API_KEY || 'your_default_device_api_key'
+        }
+      })
+      
+      console.log('[LandingPage] Validation response:', response.data)
+      
+      if (response.data && response.data.status === 'success') {
+        setConfirmationCode(trimmedCode)
+        setCheckInStep('signature')
+        console.log('✅ Valid confirmation code, starting check-in')
+      } else {
+        alert(`❌ Invalid code "${trimmedCode}". Please check your reservation email and try again.`)
+      }
+    } catch (err: any) {
+      console.error('[LandingPage] Error validating confirmation code:', err)
+      alert(`❌ Invalid code "${trimmedCode}". Please check your reservation email and try again.`)
+    } finally {
+      setValidatingCode(false)
+    }
+  }
+
+  const handleSignatureComplete = (success: boolean, message: string) => {
+    if (success) {
+      setCheckInStep('passport')
+    } else {
+      alert(`Signature failed: ${message}`)
+    }
+  }
+
+  const [showSuccessNotification, setShowSuccessNotification] = useState(false)
+
+  const handlePassportComplete = (success: boolean, message: string) => {
+    if (success) {
+      // Check if this is an additional guest or the first guest
+      const existingData = localStorage.getItem('checkin_complete')
+      let guestCount = 1
+      
+      if (existingData) {
+        try {
+          const parsed = JSON.parse(existingData)
+          guestCount = (parsed.guestCount || 1) + 1
+        } catch (e) {
+          console.warn('Failed to parse existing check-in data')
+        }
+      }
+      
+      setCheckInStep('complete')
+      localStorage.setItem('checkin_complete', JSON.stringify({
+        confirmationCode,
+        completedAt: new Date().toISOString(),
+        guestCount,
+        lastGuestAdded: new Date().toISOString()
+      }))
+      
+      setShowSuccessNotification(true)
+      console.log(`✅ Guest ${guestCount} verification completed for confirmation code: ${confirmationCode}`)
+    } else {
+      alert(`Passport verification failed: ${message}`)
+    }
+  }
+
   const handleGuestCall = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     setLoading(true)
 
     try {
-      // Use guestId and fcmToken from localStorage (set on landing page)
       const storedGuestId = localStorage.getItem('guestId') || `guest-${Date.now()}`
       const guestDevice = localStorage.getItem('guestDevice')
       let fcmToken = ''
       let deviceType = detectDeviceType()
+      
       if (guestDevice) {
         try {
           const parsed = JSON.parse(guestDevice)
@@ -271,13 +377,12 @@ export default function LandingPage() {
           deviceType = parsed.deviceType || deviceType
         } catch {}
       }
-      // If no fcmToken, fallback to getFCMToken
+      
       if (!fcmToken) {
         fcmToken = (await fcm.getFCMToken()) ?? ''
       }
-      const callId = `call-${Date.now()}`
       
-      // Define the expected response type for the new backend format
+
       type CreateRoomResponse = {
         status: string;
         message: string;
@@ -294,7 +399,6 @@ export default function LandingPage() {
         };
       };
 
-      // Send guest info, FCM token, device type, AND code_confirmed to backend
       const response = await axiosInstance.post<CreateRoomResponse>('/online-checkin/create-video-room', {
         guestId: storedGuestId,
         guestInfo: {
@@ -303,7 +407,7 @@ export default function LandingPage() {
           fcmToken,
           deviceType,
         },
-        code_confirmed: guestFormData.code_confirmed // <-- Add this line
+        code_confirmed: guestFormData.code_confirmed
       });
       
       if (response.data && response.data.status === "success") {
@@ -316,10 +420,9 @@ export default function LandingPage() {
           callId: videoRoomInfo.callId,
           fcmToken,
           deviceType,
-          code_confirmed: guestFormData.code_confirmed // ensure this is saved
+          code_confirmed: guestFormData.code_confirmed
         }));
         
-        // Always include code_confirmed in the URL, even if empty
         const urlParams = new URLSearchParams({
           room: videoRoomInfo.roomName,
           token: videoRoomInfo.token,
@@ -339,8 +442,13 @@ export default function LandingPage() {
   }
 
   const handleStartNewCall = () => {
-    setShowGuestForm(true)
-    setError('')
+    if (checkInStep === 'complete') {
+      setShowGuestForm(true)
+      setError('')
+      setGuestFormData(prev => ({ ...prev, code_confirmed: confirmationCode }))
+    } else {
+      handleStartCheckIn()
+    }
   }
 
   const handleCancelCall = () => {
@@ -349,40 +457,138 @@ export default function LandingPage() {
     setGuestFormData({ name: '', language: 'en', code_confirmed: '' })
   }
 
+  // Auto-timeout: Reset session after 10 minutes on complete page
+  useEffect(() => {
+    if (checkInStep === 'complete') {
+      console.log('[LandingPage] Starting 10-minute auto-reset timer')
+      
+      const timeout = setTimeout(() => {
+        console.log('[LandingPage] ⏱️ Session timeout - auto-resetting for next guest')
+        setCheckInStep('landing')
+        setConfirmationCode('')
+        localStorage.removeItem('checkin_complete')
+        localStorage.removeItem('guest_checkin_data')
+        alert('Session expired. Starting fresh for next guest.')
+      }, 30 * 1000) // 10 minutes
+      
+      setSessionTimeout(timeout)
+      
+      return () => {
+        if (timeout) {
+          clearTimeout(timeout)
+        }
+      }
+    } else {
+      // Clear timeout if user navigates away from complete page
+      if (sessionTimeout) {
+        clearTimeout(sessionTimeout)
+        setSessionTimeout(null)
+      }
+    }
+  }, [checkInStep])
+
+  const handleResetSession = () => {
+    setCheckInStep('landing')
+    setConfirmationCode('')
+    localStorage.removeItem('checkin_complete')
+    localStorage.removeItem('guest_checkin_data')
+    console.log('✅ Session reset - ready for new reservation')
+  }
+
+  const handleAddGuest = () => {
+    // Generate a new guestId for the additional guest
+    const newGuestId = `${Date.now()}-${Math.random().toString(36).substring(2, 10)}`
+    localStorage.setItem('guestId', newGuestId)
+    setGuestId(newGuestId)
+    
+    // Keep the same confirmation code but start signature process for new guest
+    console.log(`[LandingPage] Adding another guest with confirmation code: ${confirmationCode}, new guestId: ${newGuestId}`)
+    setCheckInStep('signature')
+  }
+
+  // Show room keys if requested
+  if (showRoomKeys && confirmationCode) {
+    return (
+      <RoomKeyDisplay 
+        confirmationCode={confirmationCode}
+        onClose={() => {
+          // Reset everything for next guest
+          setShowRoomKeys(false)
+          setCheckInStep('landing')
+          setConfirmationCode('')
+          setShowGuestForm(false)
+          setError('')
+          setGuestFormData({ name: '', language: 'en', code_confirmed: '' })
+          
+          // Clear localStorage
+          localStorage.removeItem('checkin_complete')
+          localStorage.removeItem('guest_checkin_data')
+          
+          console.log('✅ Check-in session reset - ready for next guest')
+        }}
+      />
+    )
+  }
+
   // Show incoming call popup if there's an incoming call
   if (incomingCall) {
     return (
-      <div className="min-h-screen bg-gray-900 bg-opacity-75 flex items-center justify-center fixed inset-0 z-50">
-        <div className="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4 animate-pulse">
-          <div className="text-center">
-            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce">
-              <svg className="w-10 h-10 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 715 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">📞 Incoming Call!</h2>
-            <p className="text-gray-600 mb-6">An operator is calling you back</p>
-            
-            <div className="space-y-3">
-              <button
-                onClick={handleJoinCall}
-                className="w-full bg-green-600 text-white py-4 px-6 rounded-lg hover:bg-green-700 transition-colors font-bold text-lg"
-              >
-                🎥 Answer Call
-              </button>
-              
-              <button
-                onClick={handleDeclineCall}
-                className="w-full bg-red-500 text-white py-2 px-4 rounded-lg hover:bg-red-600 transition-colors"
-              >
-                ❌ Decline
-              </button>
-            </div>
-            
-            <p className="text-xs text-gray-500 mt-4">
-              Call ID: {incomingCall.callId}
-            </p>
-          </div>
+      <IncomingCallModal
+        isOpen={true}
+        callId={incomingCall.callId}
+        onAnswer={handleJoinCall}
+        onDecline={handleDeclineCall}
+      />
+    )
+  }
+
+  // Show digital signature step
+  if (checkInStep === 'signature') {
+    const isAddingGuest = localStorage.getItem('checkin_complete') !== null
+    
+    return (
+      <div className="min-h-screen bg-gray-50 p-8">
+        <div className="max-w-4xl mx-auto">
+          <h2 className="text-2xl font-bold mb-6">
+            {isAddingGuest ? 'Step 1: Digital Signature (Additional Guest)' : 'Step 1: Digital Signature'}
+          </h2>
+          <DigitalSignaturePad
+            guestId={guestId}
+            confirmationCode={confirmationCode}
+            onSignatureComplete={handleSignatureComplete}
+          />
+          <button
+            onClick={() => setCheckInStep(isAddingGuest ? 'complete' : 'landing')}
+            className="mt-4 px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+          >
+            ← Back
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // Show passport verification step
+  if (checkInStep === 'passport') {
+    const isAddingGuest = localStorage.getItem('checkin_complete') !== null
+    
+    return (
+      <div className="min-h-screen bg-gray-50 p-8">
+        <div className="max-w-4xl mx-auto">
+          <h2 className="text-2xl font-bold mb-6">
+            {isAddingGuest ? 'Step 2: Passport & Selfie Verification (Additional Guest)' : 'Step 2: Passport & Selfie Verification'}
+          </h2>
+          <PassportVerificationClean
+            guestId={guestId}
+            confirmationCode={confirmationCode}
+            onVerificationComplete={handlePassportComplete}
+          />
+          <button
+            onClick={() => setCheckInStep('signature')}
+            className="mt-4 px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+          >
+            ← Back
+          </button>
         </div>
       </div>
     )
@@ -391,130 +597,271 @@ export default function LandingPage() {
   // Show guest call form if requested
   if (showGuestForm) {
     return (
-      <div className="min-h-screen w-full bg-gray-100 flex flex-col justify-center items-center sm:px-6 lg:px-8">
-        <div className="max-w-md w-full">
-          <div className="bg-white rounded-lg shadow-md p-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4 text-center">Start Video Call</h2>
-            <p className="text-gray-600 mb-6 text-center">Connect with an operator instantly</p>
-            
-            <form onSubmit={handleGuestCall} className="space-y-4">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium mb-1">
-                  Your Name (Optional)
-                </label>
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  value={guestFormData.name}
-                  onChange={handleGuestInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500"
-                  placeholder="Enter your name"
-                />
-              </div>
-              
-              <div>
-                <label htmlFor="language" className="block text-sm font-medium text-gray-700 mb-1">
-                  Preferred Language
-                </label>
-                <select
-                  id="language"
-                  name="language"
-                  value={guestFormData.language}
-                  onChange={handleGuestInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500"
-                >
-                  <option value="en">English</option>
-                  <option value="ja">Japanese</option>
-                  <option value="ko">Korean</option>
-                  <option value="zh">Chinese</option>
-                </select>
-              </div>
+      <GuestCallForm
+        formData={guestFormData}
+        loading={loading}
+        error={error}
+        onChange={handleGuestInputChange}
+        onSubmit={handleGuestCall}
+        onCancel={handleCancelCall}
+        isCodeReadOnly={checkInStep === 'complete'}
+      />
+    )
+  }
 
+  // Render modals and loaders
+  if (showCodeInput || validatingCode) {
+    return (
+      <>
+        <CodeInputModal
+          isOpen={showCodeInput}
+          value={codeInputValue}
+          onChange={setCodeInputValue}
+          onSubmit={handleCodeSubmit}
+          onCancel={() => setShowCodeInput(false)}
+        />
+        <ValidationLoader isValidating={validatingCode} />
+      </>
+    )
+  }
+
+  // Show success notification
+  if (showSuccessNotification) {
+    return (
+      <>
+        <SuccessNotification
+          isOpen={showSuccessNotification}
+          title="✅ Check-In Complete!"
+          message="Your check-in has been submitted successfully! Please call the operator for final verification to receive your room keys."
+          onClose={() => setShowSuccessNotification(false)}
+          autoCloseSeconds={5}
+        />
+        {checkInStep === 'complete' && (
+          <div className="min-h-screen bg-gray-50">
+            <NavigationBar
+              deviceRegistered={deviceRegistered}
+              checkInStep={checkInStep}
+              onCallOperator={() => {
+                if (checkInStep === 'complete') {
+                  handleStartNewCall()
+                } else {
+                  setShowGuestForm(true)
+                }
+              }}
+              onStartCheckIn={handleStartCheckIn}
+            />
+          </div>
+        )}
+      </>
+    )
+  }
+
+  // Main landing page
+  return (
+    <div className="w-full bg-gradient-to-br from-blue-50 via-white to-indigo-100">
+      {/* Header Section */}
+      <div className="bg-white shadow-sm border-b">
+        <div className="w-full mx-auto px-4 py-4">
+          <div className=" w-full flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0zM6 18a1 1 0 001-1v-2.065a8.935 8.935 0 00-2-.712V17a1 1 0 001 1z"/>
+                </svg>
+              </div>
               <div>
-                <label htmlFor="code_confirmed" className="block text-sm font-medium mb-1">
-                  Reservation Code (Optional)
-                </label>
-                <input
-                  id="code_confirmed"
-                  name="code_confirmed"
-                  type="text"
-                  value={guestFormData.code_confirmed}
-                  onChange={handleGuestInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500"
-                  placeholder="Enter reservation code (optional)"
-                />
+                <h1 className="text-xl font-bold text-gray-900">Hotel Self Check-In</h1>
+                <p className="text-sm text-gray-500">Digital Reception System</p>
               </div>
-              {error && (
-                <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded text-sm">
-                  {error}
-                </div>
-              )}
-              <div className="flex space-x-3">
-                <button
-                  type="button"
-                  onClick={handleCancelCall}
-                  className="flex-1 py-3 px-4 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 py-3 px-4 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:opacity-50"
-                >
-                  {loading ? (
-                    <div className="flex items-center justify-center">
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Connecting...
-                    </div>
-                  ) : (
-                    'Start Call'
-                  )}
-                </button>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className={`px-3 py-1 rounded-full text-xs font-medium ${
+                deviceRegistered 
+                  ? 'bg-green-100 text-green-800' 
+                  : 'bg-red-100 text-red-800'
+              }`}>
+                {deviceRegistered ? '● Online' : '● Offline'}
               </div>
-            </form>
+            </div>
           </div>
         </div>
       </div>
-    )  }  return (    <div className="w-full h-full bg-gray-100 flex items-center justify-center">      <div className="min-h-screen bg-gray-100 flex flex-col justify-center items-center sm:px-6 lg:px-8">        <div className="max-w-md w-full text-center">          <h1 className="text-3xl font-bold text-gray-900 mb-4">Do Video Call for Self-Checkin</h1>          <p className="text-gray-600 mb-8">Ready to call to operators</p>          <div className="bg-white rounded-lg shadow-md p-6 mb-6 flex flex-col items-center gap-4">            <img              src="/logo.png"              alt="Logo call Image"              className="w-1/2 h-1/2 "            />            <div className="flex items-center justify-center space-x-2 mb-4">              <div className={`w-3 h-3 rounded-full ${deviceRegistered ? 'bg-green-500' : 'bg-red-500'}`}></div>              <span className="text-sm text-gray-600">                {deviceRegistered ? 'Device registered' : 'Registration required'}              </span>
-            </div>
 
-            {/* Show notification requirement if not registered */}
-            {!deviceRegistered && (
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
-                <div className="flex items-center">
-                  <svg className="w-5 h-5 text-yellow-600 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+      {/* Main Content */}
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        {/* Welcome Section */}
+        {checkInStep !== 'complete' && (
+          <div className="text-center mb-12">
+            {/* <div className="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <svg className="w-12 h-12 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+              </svg>
+            </div> */}
+            {/* <h2 className="text-4xl font-bold text-gray-900 mb-4">Welcome to Our Hotel</h2>
+            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+              Complete your check-in process quickly and securely. Get your room key in just a few simple steps.
+            </p> */}
+          </div>
+        )}
+
+        {/* Check-in Complete Section */}
+        {checkInStep === 'complete' && (
+          <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
+            <div className="text-center">
+              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg className="w-10 h-10 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <h2 className="text-3xl font-bold text-gray-900 mb-2">Check-In Submitted Successfully!</h2>
+              <p className="text-lg text-gray-600 mb-6">Your reservation has been processed. Call the operator for final verification.</p>
+              
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6 inline-block">
+                <p className="text-sm text-blue-600 font-medium mb-1">Your Confirmation Code</p>
+                <p className="text-2xl font-bold text-blue-900">{confirmationCode}</p>
+              </div>
+            </div>
+            
+            <SessionActions
+              confirmationCode={confirmationCode}
+              onAddGuest={handleAddGuest}
+              onNewSession={handleResetSession}
+              onCallOperator={handleStartNewCall}
+              onViewKeys={() => setShowRoomKeys(true)}
+            />
+          </div>
+        )}
+
+        {/* Main Action Cards */}
+        {checkInStep === 'landing' && (
+          <div className="grid md:grid-cols-2 gap-8 mb-12">
+            {/* Check-In Card */}
+            <div className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow">
+              <div className="text-center">
+                <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-8 h-8 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clipRule="evenodd" />
                   </svg>
-                  <div className="text-sm">
-                    <p className="font-medium text-yellow-800">Notifications Required</p>
-                    <p className="text-yellow-700">Please enable notifications to receive call-backs from operators.</p>
-                  </div>
                 </div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-3">Start Check-In</h3>
+                <p className="text-gray-600 mb-6">
+                  Have your confirmation code ready? Complete the self check-in process in 3 simple steps.
+                </p>
                 <button
-                  onClick={() => window.location.reload()}
-                  className="mt-2 px-3 py-1 bg-yellow-600 text-white rounded text-sm hover:bg-yellow-700 transition-colors"
+                  onClick={handleStartCheckIn}
+                  disabled={!deviceRegistered}
+                  className={`w-full py-4 px-6 rounded-lg font-semibold text-lg transition-colors ${
+                    deviceRegistered 
+                      ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md hover:shadow-lg'
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
                 >
-                  Retry Registration
+                  {deviceRegistered ? '🏨 Begin Check-In' : '⚠️ Device Not Ready'}
                 </button>
               </div>
-            )}
+            </div>
+
+            {/* Call Operator Card */}
+            <div className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow">
+              <div className="text-center">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-8 h-8 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
+                  </svg>
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-3">Call Operator</h3>
+                <p className="text-gray-600 mb-6">
+                  Need assistance or want to speak with our reception team? Connect instantly via video call.
+                </p>
+                <button
+                  onClick={() => setShowGuestForm(true)}
+                  disabled={!deviceRegistered}
+                  className={`w-full py-4 px-6 rounded-lg font-semibold text-lg transition-colors ${
+                    deviceRegistered 
+                      ? 'bg-green-600 text-white hover:bg-green-700 shadow-md hover:shadow-lg'
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  {deviceRegistered ? '📞 Call Now' : '⚠️ Device Not Ready'}
+                </button>
+              </div>
+            </div>
           </div>
-          
-          <div className="flex flex-col space-y-3">
-            <button
-              onClick={handleStartNewCall}
-              disabled={!deviceRegistered}
-              className={`px-6 py-3 rounded-lg font-medium transition-colors ${
-                deviceRegistered 
-                  ? 'bg-indigo-600 text-white hover:bg-indigo-700' 
-                  : 'bg-gray-400 text-gray-600 cursor-not-allowed'
-              }`}
-            >
-              {deviceRegistered ? 'Start New Call' : 'Registration Required'}
-            </button>
+        )}
+
+        {/* Process Overview */}
+        {checkInStep === 'landing' && (
+          <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
+            <h3 className="text-2xl font-bold text-gray-900 mb-6 text-center">How It Works</h3>
+            <div className="grid md:grid-cols-4 gap-6">
+              <div className="text-center">
+                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <span className="text-xl font-bold text-blue-600">1</span>
+                </div>
+                <h4 className="font-semibold text-gray-900 mb-2">Enter Confirmation Code</h4>
+                <p className="text-sm text-gray-600">Input the code from your reservation email</p>
+              </div>
+              <div className="text-center">
+                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <span className="text-xl font-bold text-blue-600">2</span>
+                </div>
+                <h4 className="font-semibold text-gray-900 mb-2">Complete Verification</h4>
+                <p className="text-sm text-gray-600">Digital signature and ID verification</p>
+              </div>
+              <div className="text-center">
+                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <span className="text-xl font-bold text-green-600">3</span>
+                </div>
+                <h4 className="font-semibold text-gray-900 mb-2">Call Operator</h4>
+                <p className="text-sm text-gray-600">Video call to approve your check-in documents</p>
+              </div>
+              <div className="text-center">
+                <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <span className="text-xl font-bold text-yellow-600">4</span>
+                </div>
+                <h4 className="font-semibold text-gray-900 mb-2">Get Your Keys</h4>
+                <p className="text-sm text-gray-600">Receive room access after operator approval</p>
+              </div>
+            </div>
           </div>
+        )}
+
+        {/* Device Status Banner */}
+        {!deviceRegistered && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-8">
+            <div className="flex items-center">
+              <svg className="w-6 h-6 text-yellow-600 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              </svg>
+              <div>
+                <p className="text-yellow-800 font-medium">Device Setup in Progress</p>
+                <p className="text-yellow-700 text-sm">Please wait while we configure your device for notifications...</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Instructions */}
+        <div className="bg-gray-50 rounded-xl p-6">
+          <h4 className="font-semibold text-gray-900 mb-3">Important Information</h4>
+          <ul className="text-sm text-gray-600 space-y-2">
+            <li className="flex items-start">
+              <span className="text-blue-600 mr-2">•</span>
+              Have your reservation confirmation code ready
+            </li>
+            <li className="flex items-start">
+              <span className="text-blue-600 mr-2">•</span>
+              A valid photo ID is required for verification
+            </li>
+            <li className="flex items-start">
+              <span className="text-blue-600 mr-2">•</span>
+              The entire process takes approximately 5-7 minutes
+            </li>
+            <li className="flex items-start">
+              <span className="text-blue-600 mr-2">•</span>
+              An operator will verify your identity before room access is granted
+            </li>
+          </ul>
         </div>
       </div>
     </div>
