@@ -1,0 +1,778 @@
+Video Call Verification Checking System
+Institute of Technology of Cambodia
+Department of Information and Communication Engineering
+Academic Supervisor 	:    Mr. HOK Tin
+Company Advisor 	:    Mr. IM Vibolka
+Student                		:    Mr. LENG Kimtry
+Company			:    SpaciaNet Co., Ltd.
+Internship duration	:    2st July – 30th September 2024
+Academic Year 2024-2025
+
+TABLE OF CONTENTS
+Introduction
+01
+Analysis and Design
+02
+Implementation
+03
+Conclusion
+04
+Demonstration
+05
+
+1
+1. Introduction
+Company Overview
+01
+Problem & Solution overview
+02
+Project overview
+03
+Objectives
+04
+Planning
+05
+
+1
+1. Introduction
+Location
+02
+Gender
+04
+General Presentation
+02
+Location
+02
+Gender
+04
+Gender
+04
+
+1
+General Presentation
+Problem overview
+Project overview
+Objectives
+Planning
+Team Structure
+
+1. Introduction
+Gender
+Neptune is the farthest planet from the Sun 
+01
+Location
+Saturn is composed of hydrogen and helium
+02
+Mercury is the closest planet to the Sun
+Position
+03
+
+2
+1.1 Company Overview
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+No 14 St. 278, Sangkat Boeng Keng Kang, Chamkarmon, Phnom Penh, Cambodia
+https://www.spacianet.com.kh
+info@spacianet.com
+(+855) 16 540 550
+SpaciaNet Co., Ltd., founded in 2015.
+   In July 2025, SpaciaNet was rebranding to STAY25, and it now is                 Cambodia's top local platform for booking places to stay.
+SpaciaNet operates in the travel & hospitality and technology sectors
+offering a multilingual operations platform called AirXpress
+Udaya technology is engages in automatic, sensing and safety solutions for all businesses that are innovation technology.
+6
+
+3
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Problems overview
+The Call System for Online Check-in project aims to address several critical challenges
+commonly faced by hospitality businesses when managing their guest check-in processes and communication workflows.
+Hotel(AirB&B) 
+owner/Staff
+Check-in/Check-out
+7
+
+3
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Problems overview
+Communication Barriers
+Frustration Verification Processes
+Time Consuming
+Guest Satisfaction
+8
+
+3
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Solution overview
+Hotel(AirB&B) 
+Multilingual operator
+Video call check-in
+9
+
+4
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Project Overview
+The Call System for Online Check-in was created with the following goals to
+handle major hospitality communication and check-in challenges:
+The Call System implements real-time video
+communication with multilingual support
+Digital verification system,signature collection with secure digital document handling
+The system provides 24/7 remote check-in
+capabilities accessible from any device with internet connectivity
+The Survey System aims to improve feedback collection in schools. Traditional methods like links often lead to inaccurate results because anyone can respond, not just the target group. This system ensures only the intended participants can take the survey. It also makes it easy to assign surveys to specific groups and provides clear graphs for easy interpretation of the results.
+
+10
+
+5
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Objectives
+To understand more, our goals of Website vulnerability scanning and ethical hacking are simple but important:
+Conduct scanning on the web portals of ITC
+Investigate on tools and web vulnerabilities
+Use vulnerability scanning tools and penetration testing techniques to address the weaknesses in the ITC portal system.
+Perform ethical hacking to test
+Provide cybersecurity solutions
+Develop a website for the vulnerabilities scanning
+11
+
+6
+3. Implementation
+4. Conclusion
+5. Demonstration
+Planning
+The project was implemented for 12 weeks during my internship as break down below.
+Tasks
+Weeks
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+Finding Portal System at ITC
+Literature Review
+Finding Tools and Techniques used for vulnerability scanning
+Applying the selected tools and techniques to ITC portal system
+Perform Ethical Hacking or Attacking (Passive Attack)
+Cybersecurity Solutions/Suggestions
+Develop web vulnerability scanner
+1 . Introduction
+2. Analysis and Design 
+12
+
+2. Analysis & Design
+8
+Requirement
+Literature review
+Use case diagram
+Physical Architecture
+Logical Architecture
+Framework, Library, Tools 
+
+9
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Requirement
+Gather information to do research and investigate
+Investigate tools and techniques to scan web vulnerabilities
+Select tools and ITC’s portal system
+Perform ethical hacking
+Develop a web application to scan websites using the selected tools
+Provide suggestions and solutions
+Functional requirement
+The testing machine to perform ethnical hacking: Juice-shop, Metasploit
+Non-functional requirement
+There are 2 roles in the system. Admin and student.
+So, admin is able to manage template like CRUD and duplicate and update. 
+Template is the survey template that can assign and release many time.
+
+14
+
+10
+3. Implementation
+4. Conclusion
+5. Demonstration
+Literature review
+Based on what we research and analysis the documents about cyber threats, all people who access the internet are facing the cyber threat. Same thing happens to both big and small organizations [1][9].  After we had read the on 10 journals, we can divide cyber threats into 8 types and we discovered 2 tools to perform vulnerability scanning [3][8][10]. 
+1 . Introduction
+2. Analysis and Design 
+Phishing attack
+SQL injection
+Brute-force attack
+Virus
+Malware/Ransomware
+DDOS
+Cross-site-scripting 
+MIIM/Spyware
+Before is delve into the problem overview, I would like to show you about literature review and bg of existing tools. 
+Flatform like google form, formstack, QuestionPro, surveyMonkey. They all share the survey by link, social and email.
+so, by this sharing
+we can see the problem like
+
+15
+
+11
+3. Implementation
+4. Conclusion
+5. Demonstration
+Literature review
+1 . Introduction
+2. Analysis and Design 
+Journals
+Results
+Analyzing Web Application Vulnerabilities: An Empirical Study on E-Commerce Sector in Bangladesh
+Cross site scripting positioned top for high-level risk vulnerability in Bangladeshi e-commerce platform.
+A Multi-feature-based Approach to Malicious Domain Name Identification from DNS Traffic
+Introduction to Metis: evaluate from 2 aspects (machine learning, feature)
+A Comprehensive Detection Approach of Nmap: Principles, Rules and Experiments
+Security Risks of Nmap: Nmap can be used by attackers to discover network vulnerabilities, making it crucial to detect and mitigate its scans to protect network security.
+A Time Interval based Blockchain Model for Detection of Malicious Nodes in MANET Using Network Block Monitoring Node
+model for detecting malicious nodes in Mobile Ad-hoc Networks (MANETs) using a network block monitoring node
+Big Data Privacy Breach Prevention Strategies
+A structured approach to identifying, assessing, and mitigating risks associated with big data
+Identifying Vulnerable GitHub Repositories and Users in Scientific Cyberinfrastructure: An Unsupervised Graph Embedding Approach
+Identify the Gitrob
+SQL Injection Vulnerability Identification
+SQL injection
+Enhanced Vulnerability Detection of Web Applications with Attack Intent Synchronization
+Acunetix related
+Vulnerability Analysis of the Exposed Public IPs in a Higher Education Institution
+Advanced IP Scanner is used to scan and analyze vulnerabilities in a higher education institution's network
+URL Based File Inclusion Attack Behavior Analysis and An Autoencoder Detection Model
+The risk of File inclusion vulnerability
+Before is delve into the problem overview, I would like to show you about literature review and bg of existing tools. 
+Flatform like google form, formstack, QuestionPro, surveyMonkey. They all share the survey by link, social and email.
+so, by this sharing
+we can see the problem like
+
+16
+
+12
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Use case diagram
+This use case diagram shows the functions that admins can use web vulnerability scanning system to find the weaknesses
+17
+
+13
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Physical architecture
+Client
+Internet
+DNS
+Firewall/Gateway
+Proxy
+Main web-server
+Proxy
+18
+
+14
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Logical Architecture
+Kali Linux
+Router/Firewall
+Switch
+Proxy
+Web-Hosting
+Web-Hosting
+DNS-server
+Wireless
+Wired
+VLAN For Student
+Wireless
+Wired
+VLAN For Teacher
+103.142.5.9
+Web responses
+IP forwarding
+IP responses
+IP checking
+IP interpreted
+Private IP
+Web response
+Domain name requests
+103.142.5.251
+103.142.5.252
+pay.itc.edu.kh
+103.142.5.11
+103.142.5.12
+tic.itc.edu.kh
+19
+
+15
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Framework, languages and tools
+Libraries
+
+Kali Linux		Ubuntu
+Machine
+VPN Book
+
+
+
+
+
+Juice-shop
+
+
+
+
+
+Metasploit
+Testing tools 
+
+
+
+
+
+
+Scanning tools
+Nmap
+
+
+
+
+
+DIRB
+Additional tools 
+Laravel
+
+
+
+
+
+Python
+
+
+
+
+
+Visual Studio Code
+
+
+
+
+Postman
+Development tools
+20
+
+3. Implementation
+16
+Activity diagram 
+Setup environment
+Perform scanning on Acunetix
+File inclusion vulnerability
+Checking with Nmap
+Checking with Dirb
+Suggestion
+Deployment structure
+Deployment steps
+
+17
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Activities Diagram
+To ensure our project objectives when smoothly, we have designed a structured workflow that guides the entire process from initial planning to final recommendations. This workflow is crucial for maintaining efficiency, minimizing risks, and ensuring high-quality outcomes.
+22
+
+18
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Setup Environment
+Starting with environment setup, we use Kali Linux and remote to that machine to perform scanning and ethnical hacking.
+23
+
+19
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Tools Installation/Configuration/Simulation 
+Acunetix
+Arachni
+Acunetix is a web vulnerability scanner designed to identify and assess security flaws in websites, web applications, and APIs. It automates the process of detecting vulnerabilities like SQL injection, XSS, and misconfigurations.
+Arachni is an open-source web application security scanner designed to identify vulnerabilities in web applications. It is highly extensible and can handle a wide range of web technologies and environments.
+How Does It Work?
+How Does It Work?
+Crawling
+Fingerprinting
+Vulnerability Detection
+Heuristic & Signature-Based Analysis
+Reporting
+Crawling
+Fingerprinting
+Vulnerability Detection
+Plugin System and Distributed system
+Reporting
+Common Use Cases
+Common Use Cases
+Web Security Assessments
+Penetration Testing
+Continuous Monitoring
+Research and Education
+Security Audits
+Compliance Testing
+DevSecOps
+Penetration Testing
+24
+
+20
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Acunetix Installation
+For installation, we can follow the instruction that published on GitHub. This installation works only on Kali Linux.
+GitHub Link: https://github.com/securi3ytalent/acunetix-13-kali-linux 
+25
+
+21
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Before we start
+Change MAC address
+Connect to VPN 
+26
+
+22
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Acunetix Dashboard
+Tab to add target
+Tab to create scan
+Number of severity and its type
+27
+
+23
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Acunetix add targets
+Add the targets
+Tick and run the scanning
+Targets URL
+List of added targets
+Scanning status and numbers of vulnerabilities
+28
+
+24
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Acunetix create scanning
+Scanning type
+Scanning Report
+29
+
+25
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Acunetix Scanning
+Run a new scan
+List of scanning targets
+Scanning status and numbers of vulnerabilities
+30
+
+26
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Acunetix scanning progress
+Weakness level
+Duration and numbers of request 
+Numbers of severity
+31
+
+27
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Acunetix vulnerabilities list
+List of vulnerabilities
+Vulnerability detail
+32
+
+28
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Vulnerabilities selection
+The file inclusion vulnerability is one of the highest severity risk. Attacker can check versatility in exploitation techniques.
+33
+
+29
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Arachni
+For Arachni scanning progress it’s almost the same to Acunetix
+34
+
+30
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+File inclusion vulnerability
+Information Disclosure vulnerabilities occur when an application inadvertently exposes sensitive information through error messages or system responses. Although these vulnerabilities are not directly exploitable, they provide attackers with valuable insights into the system's internal workings, which can lead to further attacks, such as privilege escalation, system compromises, or data breaches.
+35
+
+31
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Checking with Nmap
+Nmap used to scan the open port of the web application
+36
+
+32
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Checking with DIRB
+DIRB is used to scan the URL directory of the web application
+37
+
+33
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Suggestion
+Below are expert strategies to mitigate these risks:
+Use Absolute File Paths
+Restrict PHP File Inclusion Capabilities
+Use realpath () to Prevent Directory Traversal
+Sanitize and Validate User Input
+Avoid Dynamic File Extensions
+Implement a Strong Whitelisting Mechanism
+Disable Unnecessary PHP Functions
+38
+
+34
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Development Structure
+Client side
+Hosting Machine
+API
+Acunetix
+Arachni
+Other Scanning tools
+Ubuntu hosting Apache2
+39
+
+35
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Development Activity Diagram
+40
+
+36
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Deployment Steps 1: finding API
+Requirement: API keys, API URL
+Input: Target URL
+Result: Vulnerabilities list in JSON
+41
+
+37
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Deployment Steps 2: Python conversion
+Requirement: API keys, API URL
+Input: Target URL
+Result: Vulnerabilities list in JSON
+Framework: Laravel controller
+Function: axRunScan, axScanWebsite
+42
+
+38
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Deployment Steps 3: Frontend preview
+43
+
+4. Conclusion
+39
+Complete/Incomplete task
+Difficulties
+Experiences
+Perspective
+
+40
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Complete/Incomplete task
+Task
+Status
+Finding portal system at ITC
+Completed
+Research the document about cyber attack
+Completed
+Analyze tools and techniques
+Completed
+Choosing tools and techniques
+Completed
+Set up testing environment (Kali machine)
+Completed
+Apply selected tools to ITC’s portal system
+Completed
+Giving cyber security suggestion/solution
+Completed
+Perform ethical hacking (Passive Attack)
+Completed
+Build web for vulnerability scanning system
+Partial Completed
+45
+
+41
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Difficulties
+Some document that related to tools and vulnerability are limited
+Learning in new domain, identify
+Find solution to deal with proxy server
+The tools we selected has its own strength and limited
+Some tools need to be paid in order to use
+Time limitation since this is the start-up internship
+The ITC’s portal system are running system
+Experiences
+Learning to do literature reviews
+Learning to sneaky and perform vulnerable scanning and attack
+Analysis and provide solution and suggestion
+46
+
+42
+1 . Introduction
+3. Implementation
+4. Conclusion
+5. Demonstration
+2. Analysis and Design 
+Perspectives
+Real-time Protection
+Admin can integrate as API with their CI/CD
+Admin can enhance their security web application
+User friendly
+Admin doesn’t need complex setup and installation
+47
+
+5. Demonstration
+43
+
+REFERENCES
+[6] B. Lazarine et al., "Identifying Vulnerable GitHub Repositories and Users in Scientific Cyberinfrastructure: An Unsupervised Graph Embedding Approach," 2020 IEEE International Conference on Intelligence and Security Informatics (ISI), Arlington, VA, USA, 2020, pp. 1-6, doi: 10.1109/ISI49825.2020.9280544. 
+[7] Dhruv Parashar, Lalit Mohan Sanagavarapu, and Y. Raghu Reddy. 2021. SQL Injection Vulnerability Identification from Text. In Proceedings of the 14th Innovations in Software Engineering Conference (formerly known as India Software Engineering Conference) (ISEC '21). Association for Computing Machinery, New York, NY, USA, Article 22, 1–5. https://doi.org/10.1145/3452383.3452405
+[8] Zijing Yin, Yiwen Xu, Fuchen Ma, Haohao Gao, Lei Qiao, and Yu Jiang. 2023. Scanner++: Enhanced Vulnerability Detection of Web Applications with Attack Intent Synchronization. ACM Trans. Softw. Eng. Methodol. 32, 1, Article 7 (January 2023), 30 pages. https://doi.org/10.1145/3517036 
+[9] Agustín Chancusi, Paúl Diestra, and Damián Nicolalde. 2021. Vulnerability Analysis of the Exposed Public IPs in a Higher Education Institution. In Proceedings of the 2020 10th International Conference on Communication and Network Security (ICCNS '20). Association for Computing Machinery, New York, NY, USA, 83–90. https://doi.org/10.1145/3442520.3442523 
+[10] Yujia Tao and Kun Meng. 2022. URL Based File Inclusion Attack Behavior Analysis and An Autoencoder Detection Model. In Proceedings of the 8th International Conference on Computing and Artificial Intelligence (ICCAI '22). Association for Computing Machinery, New York, NY, USA, 252–258. https://doi.org/10.1145/3532213.3532251 
+49
+
+Thank you !
+For your attention
+
+Q & A

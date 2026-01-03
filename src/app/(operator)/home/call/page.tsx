@@ -14,7 +14,7 @@ import Identity from '@/components/guestInfor/guestIdentity';
 import GuestProfile from '@/components/guestInfor/guestProfile';
 import GuestSign from '@/components/guestInfor/guestSign';
 import { useVideoCallFloating, markVideoCallContainer } from './handle-scroll';
-import Toast from '@/app/(dashboard)/home/call/Toast';
+import Toast from './Toast';
 import React from 'react';
 
 function CallPageContent() {

@@ -134,13 +134,11 @@ export default function SignupPage() {
     try {
       console.log('🚀 Attempting guest signup...')
       
-      const response = await axiosInstance.post('/api/auth/register/guest', {
-        full_name: guestFormData.fullName,
+      const response = await axiosInstance.post('/auth/register/guest', {
+        name: guestFormData.fullName,
         email: guestFormData.email,
         password: guestFormData.password,
-        phone: guestFormData.phone,
-        preferred_language: guestFormData.preferredLanguage,
-        company_name: guestFormData.companyName
+        language: guestFormData.preferredLanguage,
       })
       const data = response.data as { success: boolean; message?: string }
       if (data.success) {

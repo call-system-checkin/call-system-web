@@ -39,12 +39,12 @@ export const authApi = {
   loginGuest: (data: { email: string; password: string }) => 
     axiosInstance.post('/auth/login/guest', data),
   
-  registerGuest: (data: { full_name: string; email: string; password: string; [key: string]: any }) => 
+  registerGuest: (data: { name: string; email?: string; password?: string; language?: string }) =>
     axiosInstance.post('/auth/register/guest', data),
   
   // Token management
   refreshToken: (data: { token: string }) => 
-    axiosInstance.post('/auth/refresh-token', data),
+    axiosInstance.post('/auth/refresh', { refresh_token: data.token }),
   
   updateFcmToken: (data: { fcm_token: string }) => 
     axiosInstance.post('/auth/fcm-token', data),

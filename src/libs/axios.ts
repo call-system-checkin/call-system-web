@@ -66,15 +66,20 @@ axiosInstance.interceptors.response.use(
       }
 
       try {
-        const response = await axiosInstance.post("/api/auth/refresh-token", {
-          token: refresh_token,
+        const response = await axiosInstance.post("/auth/refresh", {
+          refresh_token,
         });
-        const data = response.data as { access_token: string };
+        const tokens = (response.data?.data?.tokens ?? {}) as { access_token?: string; refresh_token?: string };
 
-        // Store in both localStorage and cookies for consistency
-        localStorage.setItem('access_token', data.access_token);
-        setCookie("access_token", data.access_token);
-        axiosInstance.defaults.headers.common["Authorization"] = `Bearer ${data.access_token}`;
+        if (!tokens.access_token) throw new Error('Missing access token on refresh');
+
+        localStorage.setItem('access_token', tokens.access_token);
+        if (tokens.refresh_token) {
+          localStorage.setItem('refresh_token', tokens.refresh_token);
+          setCookie("refresh_token", tokens.refresh_token);
+        }
+        setCookie("access_token", tokens.access_token);
+        axiosInstance.defaults.headers.common["Authorization"] = `Bearer ${tokens.access_token}`;
 
         return axiosInstance(originalRequest);
       } catch (refreshError) {

@@ -122,7 +122,33 @@ call-system-web1/
 - `npm run build` - Build for production
 - `npm run start` - Start production server
 - `npm run lint` - Run ESLint
-- `npm run type-check` - Run TypeScript checks
+- `npm run test` - Run Jest + RTL tests (jsdom)
+
+## 🔐 Auth & Routing Notes
+
+- Route groups by audience:
+  - `app/(auth)/login`, `app/(auth)/signup`
+  - `app/(operator)/...` (dashboard + calls)
+  - `app/(guest)/guest/...`
+  - `app/(public)/landing`
+- `components/auth/OperatorLoginForm` encapsulates operator sign-in + token storage.
+- Axios refresh now targets `/auth/refresh` with `{ refresh_token }`; see `src/libs/axios.ts`.
+- Auth API DTO alignment (`src/api/auth.ts`):
+  - Guest register: `{ name, email?, password?, language? }`
+  - Refresh: `{ refresh_token }`
+
+## ✅ Testing
+
+- Frontend Jest setup lives in `jest.config.js` + `jest.setup.ts`.
+- Example UI test: `src/components/auth/__tests__/operator-login-form.spec.tsx`.
+- Run tests: `npm test -- --runInBand`.
+
+## Migration Checklist (frontend)
+
+- Update any hard-coded `/auth/refresh-token` to `/auth/refresh`.
+- Use `name`/`language` when registering guests.
+- Rely on `OperatorLoginForm` for operator auth to keep token handling consistent.
+- Place role-specific pages under `(operator)` / `(guest)` route groups for clarity.
 
 ## 🤝 Contributing
 
